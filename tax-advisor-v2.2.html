@@ -1,0 +1,1190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tax Decision Assistant</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --success: #16a34a;
+      --warn: #d97706;
+      --danger: #dc2626;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --radius: 12px;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 24px 16px 48px;
+    }
+
+    header {
+      text-align: center;
+      max-width: 720px;
+      margin: 0 auto 36px;
+    }
+    header h1 { font-size: 2rem; font-weight: 700; color: var(--primary); }
+    header p  { margin-top: 8px; color: var(--muted); font-size: 0.95rem; }
+
+    .tabs {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 28px;
+    }
+    .tab-btn {
+      padding: 10px 20px;
+      border: 2px solid var(--border);
+      background: var(--card);
+      border-radius: 999px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--muted);
+      transition: all .15s;
+    }
+    .tab-btn:hover  { border-color: var(--primary); color: var(--primary); }
+    .tab-btn.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px;
+      max-width: 720px;
+      margin: 0 auto 24px;
+      box-shadow: 0 1px 4px rgba(0,0,0,.06);
+    }
+    .card h2 {
+      font-size: 1.15rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+      color: var(--text);
+    }
+    .card .subtitle {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 20px;
+    }
+
+    .question { margin-bottom: 18px; }
+    .question label {
+      display: block;
+      font-weight: 600;
+      font-size: 0.9rem;
+      margin-bottom: 8px;
+    }
+    .question .hint {
+      font-size: 0.8rem;
+      color: var(--muted);
+      font-weight: 400;
+      margin-left: 4px;
+    }
+
+    .radio-group, .check-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .radio-group label, .check-group label {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 400;
+      font-size: 0.9rem;
+      cursor: pointer;
+      padding: 10px 14px;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      transition: border-color .12s, background .12s;
+    }
+    .radio-group label:hover, .check-group label:hover {
+      border-color: var(--primary);
+      background: #eff6ff;
+    }
+    .radio-group input, .check-group input { accent-color: var(--primary); width: 16px; height: 16px; flex-shrink: 0; }
+
+    select, input[type="number"] {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.9rem;
+      color: var(--text);
+      background: #fff;
+      outline: none;
+      transition: border-color .12s;
+    }
+    select:focus, input[type="number"]:focus { border-color: var(--primary); }
+
+    .btn {
+      display: inline-block;
+      padding: 11px 28px;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background .15s;
+    }
+    .btn:hover { background: var(--primary-dark); }
+    .btn-outline {
+      background: transparent;
+      border: 2px solid var(--primary);
+      color: var(--primary);
+      margin-left: 10px;
+    }
+    .btn-outline:hover { background: #eff6ff; }
+
+    .result {
+      margin-top: 24px;
+      padding: 20px 22px;
+      border-radius: 10px;
+      border-left: 5px solid var(--primary);
+      background: #eff6ff;
+      display: none;
+    }
+    .result.show { display: block; }
+    .result.success { border-color: var(--success); background: #f0fdf4; }
+    .result.warn    { border-color: var(--warn);    background: #fffbeb; }
+    .result.danger  { border-color: var(--danger);  background: #fef2f2; }
+
+    .result h3 {
+      font-size: 1rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+    .result p, .result li {
+      font-size: 0.88rem;
+      line-height: 1.6;
+      color: var(--text);
+    }
+    .result ul { padding-left: 18px; margin-top: 6px; }
+    .result li { margin-bottom: 4px; }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      margin-left: 8px;
+      vertical-align: middle;
+    }
+    .badge-blue   { background: #dbeafe; color: #1e40af; }
+    .badge-green  { background: #dcfce7; color: #15803d; }
+    .badge-yellow { background: #fef3c7; color: #92400e; }
+    .badge-red    { background: #fee2e2; color: #991b1b; }
+
+    .divider {
+      height: 1px;
+      background: var(--border);
+      margin: 20px 0;
+    }
+
+    .info-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px 16px;
+      font-size: 0.82rem;
+      color: var(--muted);
+      line-height: 1.55;
+    }
+    .info-box strong { color: var(--text); }
+
+    .context-note {
+      margin-top: 8px;
+      padding: 8px 12px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .disclaimer {
+      max-width: 720px;
+      margin: 0 auto;
+      text-align: center;
+      font-size: 0.78rem;
+      color: var(--muted);
+      line-height: 1.5;
+      padding: 0 8px;
+    }
+
+    @media (max-width: 480px) {
+      header h1 { font-size: 1.5rem; }
+      .card { padding: 20px 16px; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Tax Decision Assistant</h1>
+  <p>High-level guidance on tax filing options, filing status decisions, and purchase timing around tax credits.<br>
+  <em>Not tax advice — always verify with a qualified professional for your situation.</em></p>
+</header>
+
+<div class="tabs">
+  <button class="tab-btn active" onclick="switchTab('prep')">How Should I File?</button>
+  <button class="tab-btn" onclick="switchTab('status')">Joint vs. Separate</button>
+  <button class="tab-btn" onclick="switchTab('purchase')">Purchase &amp; Tax Credits</button>
+  <button class="tab-btn" onclick="switchTab('changelog')">Changelog</button>
+</div>
+
+<!-- ══════════════════════════════════════
+     TAB 1 — Tax Prep Method
+     ══════════════════════════════════════ -->
+<div id="tab-prep" class="tab-panel active">
+
+  <div class="card">
+    <h2>Find Your Best Tax Filing Method</h2>
+    <p class="subtitle">Answer these questions to see whether free filing, paid software, or a tax professional fits you best.</p>
+
+    <!-- Marriage routing — affects AGI context and routing hint -->
+    <div class="question">
+      <label>Are you married?
+        <span class="hint">(affects how your income is assessed and which credits apply)</span>
+      </label>
+      <div class="radio-group">
+        <label><input type="radio" name="married_status" value="yes" onchange="updateMarriageContext('yes')"> Yes — married</label>
+        <label><input type="radio" name="married_status" value="no"  onchange="updateMarriageContext('no')">  No — single, head of household, or divorced</label>
+      </div>
+      <div id="married-hint" style="display:none; margin-top:10px; padding:10px 14px; background:#eff6ff; border-left:4px solid var(--primary); border-radius:6px; font-size:0.85rem; color:var(--text);">
+        After this tab, visit the <strong>Joint vs. Separate</strong> tab — filing status significantly affects your standard deduction, credits, and IRA deductibility.
+      </div>
+    </div>
+
+    <!-- Q1: AGI — context label updates based on marriage status -->
+    <div class="question">
+      <label>1. What is your approximate adjusted gross income (AGI)?</label>
+      <div id="agi-context-note" class="context-note" style="display:none; margin-bottom:10px;"></div>
+      <div class="radio-group" id="income-group">
+        <label><input type="radio" name="income" value="under69"> Under $69,000 — qualifies for VITA free in-person assistance; IRS Free File eligible</label>
+        <label><input type="radio" name="income" value="under89"> $69,001 – $89,000 — may qualify for IRS Free File Guided Tax (AGI cap $89,000)</label>
+        <label><input type="radio" name="income" value="mid"> $89,001 – $200,000</label>
+        <label><input type="radio" name="income" value="high"> Over $200,000</label>
+      </div>
+    </div>
+
+    <div class="question">
+      <label>2. What is your primary income source?
+        <span class="hint">(select the most complex that applies)</span>
+      </label>
+      <div class="radio-group">
+        <label><input type="radio" name="income_type" value="w2"> W-2 wages only (single employer)</label>
+        <label><input type="radio" name="income_type" value="multi_w2"> Multiple W-2s or unemployment income</label>
+        <label><input type="radio" name="income_type" value="investments"> Investments / dividends / capital gains / crypto</label>
+        <label><input type="radio" name="income_type" value="self_employed"> Self-employment, freelance, or gig income (1099)</label>
+        <label><input type="radio" name="income_type" value="rental"> Rental property income</label>
+        <label><input type="radio" name="income_type" value="business"> S-Corp, partnership, or business owner (K-1s)</label>
+      </div>
+    </div>
+
+    <div class="question">
+      <label>3. Did any of these happen this tax year?
+        <span class="hint">(check all that apply)</span>
+      </label>
+      <div class="check-group" id="life-events">
+        <label><input type="checkbox" value="married"> Got married or divorced</label>
+        <label><input type="checkbox" value="baby"> Had or adopted a child</label>
+        <label><input type="checkbox" value="home"> Bought or sold a home</label>
+        <label><input type="checkbox" value="inheritance"> Received a large inheritance or gift</label>
+        <label><input type="checkbox" value="foreign"> Have foreign income or foreign bank accounts</label>
+        <label><input type="checkbox" value="pslf"> Pursuing Public Service Loan Forgiveness (PSLF)</label>
+        <label><input type="checkbox" value="medical"> Large medical expenses or HSA/FSA activity</label>
+        <label><input type="checkbox" value="college"> Paid undergraduate college tuition for yourself or a dependent</label>
+        <label><input type="checkbox" value="nothing"> None of the above</label>
+      </div>
+    </div>
+
+    <div class="question">
+      <label>4. Do you plan to itemize deductions (mortgage interest, charitable giving, state taxes, etc.)?</label>
+      <div class="radio-group">
+        <label><input type="radio" name="itemize" value="no"> No — I'll take the standard deduction</label>
+        <label><input type="radio" name="itemize" value="maybe"> Not sure</label>
+        <label><input type="radio" name="itemize" value="yes"> Yes, I have significant deductions to itemize</label>
+      </div>
+    </div>
+
+    <div class="question">
+      <label>5. How comfortable are you navigating tax software?</label>
+      <div class="radio-group">
+        <label><input type="radio" name="comfort" value="confident"> Confident — I've done my own taxes for years</label>
+        <label><input type="radio" name="comfort" value="okay"> Okay — I can follow step-by-step guidance</label>
+        <label><input type="radio" name="comfort" value="unsure"> Unsure — I worry I'll miss deductions or make errors</label>
+        <label><input type="radio" name="comfort" value="delegate"> I'd rather not deal with it at all</label>
+      </div>
+    </div>
+
+    <div class="question">
+      <label>6. Are you concerned about an audit or have a prior IRS notice?</label>
+      <div class="radio-group">
+        <label><input type="radio" name="audit" value="no"> No</label>
+        <label><input type="radio" name="audit" value="maybe"> Somewhat concerned</label>
+        <label><input type="radio" name="audit" value="yes"> Yes — I've had a notice or expect scrutiny</label>
+      </div>
+    </div>
+
+    <div class="question">
+      <label>7. Are you age 60 or older?
+        <span class="hint">(TCE offers free assistance specializing in pensions and retirement income)</span>
+      </label>
+      <div class="radio-group">
+        <label><input type="radio" name="age60" value="yes"> Yes</label>
+        <label><input type="radio" name="age60" value="no"> No</label>
+      </div>
+    </div>
+
+    <div style="margin-top:8px; display:flex; gap:8px; flex-wrap:wrap;">
+      <button class="btn" onclick="calcPrep()">Get My Recommendation</button>
+      <button class="btn btn-outline" onclick="resetPrep()">Reset</button>
+    </div>
+
+    <div class="result" id="prep-result"></div>
+  </div>
+
+  <div class="card">
+    <h2>Quick Reference: Filing Method Comparison</h2>
+    <p class="subtitle">At a glance — what each option costs and who it serves.</p>
+    <div style="overflow-x:auto;">
+      <table style="width:100%; border-collapse:collapse; font-size:0.85rem;">
+        <thead>
+          <tr style="background:#f1f5f9;">
+            <th style="padding:10px 12px; text-align:left; border-bottom:2px solid var(--border);">Method</th>
+            <th style="padding:10px 12px; text-align:left; border-bottom:2px solid var(--border);">Best For</th>
+            <th style="padding:10px 12px; text-align:left; border-bottom:2px solid var(--border);">Cost</th>
+            <th style="padding:10px 12px; text-align:left; border-bottom:2px solid var(--border);">Notes</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td style="padding:10px 12px; border-bottom:1px solid var(--border); font-weight:600;">IRS Free File Guided Tax</td>
+            <td style="padding:10px 12px; border-bottom:1px solid var(--border);">AGI ≤ $89,000, simple returns</td>
+            <td style="padding:10px 12px; border-bottom:1px solid var(--border);"><span class="badge badge-green">$0</span></td>
+            <td style="padding:10px 12px; border-bottom:1px solid var(--border);">Income cap; basic 1040 only</td>
+          </tr>
+          <tr>
+            <td style="padding:10px 12px; border-bottom:1px solid var(--border); font-weight:600;">VITA</td>
+            <td style="padding:10px 12px; border-bottom:1px solid var(--border);">Income ≤ $69,000; disabilities; limited English</td>
+            <td style="padding:10px 12px; border-bottom:1px solid var(--border);"><span class="badge badge-green">$0</span></td>
+            <td style="padding:10px 12px; border-bottom:1px solid var(--border);">Free in-person IRS-certified help</td>
+          </tr>
+          <tr>
+            <td style="padding:10px 12px; border-bottom:1px solid var(--border); font-weight:600;">TCE</td>
+            <td style="padding:10px 12px; border-bottom:1px solid var(--border);">Age 60+; pensions &amp; retirement income</td>
+            <td style="padding:10px 12px; border-bottom:1px solid var(--border);"><span class="badge badge-green">$0</span></td>
+            <td style="padding:10px 12px; border-bottom:1px solid var(--border);">Specializes in retirement questions</td>
+          </tr>
+          <tr>
+            <td style="padding:10px 12px; border-bottom:1px solid var(--border); font-weight:600;">Free Commercial Software</td>
+            <td style="padding:10px 12px; border-bottom:1px solid var(--border);">Simple 1040: W-2, standard deduction</td>
+            <td style="padding:10px 12px; border-bottom:1px solid var(--border);"><span class="badge badge-green">$0</span></td>
+            <td style="padding:10px 12px; border-bottom:1px solid var(--border);">Limited complexity; watch for upsells</td>
+          </tr>
+          <tr>
+            <td style="padding:10px 12px; border-bottom:1px solid var(--border); font-weight:600;">Paid Software</td>
+            <td style="padding:10px 12px; border-bottom:1px solid var(--border);">Most individual filers; moderate complexity</td>
+            <td style="padding:10px 12px; border-bottom:1px solid var(--border);"><span class="badge badge-yellow">$30–$200</span></td>
+            <td style="padding:10px 12px; border-bottom:1px solid var(--border);">Not for complex business/estate situations</td>
+          </tr>
+          <tr>
+            <td style="padding:10px 12px; border-bottom:1px solid var(--border); font-weight:600;">TaxGPT / AI Tax Tools</td>
+            <td style="padding:10px 12px; border-bottom:1px solid var(--border);">Understanding complex situations; pre-CPA prep; supplemental Q&amp;A</td>
+            <td style="padding:10px 12px; border-bottom:1px solid var(--border);"><span class="badge badge-green">$0–$20/mo</span></td>
+            <td style="padding:10px 12px; border-bottom:1px solid var(--border);">Not a licensed professional; cannot file for you</td>
+          </tr>
+          <tr>
+            <td style="padding:10px 12px; font-weight:600;">CPA / Tax Professional</td>
+            <td style="padding:10px 12px;">Complex situations, business owners, PSLF, rental</td>
+            <td style="padding:10px 12px;"><span class="badge badge-red">$200–$1,000+</span></td>
+            <td style="padding:10px 12px;">Cost; finding a trusted professional</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<!-- ══════════════════════════════════════
+     TAB 2 — Joint vs. Separate
+     ══════════════════════════════════════ -->
+<div id="tab-status" class="tab-panel">
+
+  <div class="card">
+    <h2>Married Filing Jointly vs. Separately</h2>
+    <p class="subtitle">Most couples benefit from filing jointly — but there are key exceptions. <em>This section is for married taxpayers.</em></p>
+
+    <div class="question">
+      <label>1. Is either spouse pursuing income-driven repayment (IDR) or Public Service Loan Forgiveness (PSLF)?</label>
+      <div class="radio-group">
+        <label><input type="radio" name="pslf" value="yes_pslf"> Yes — PSLF (working at a government or nonprofit employer)</label>
+        <label><input type="radio" name="pslf" value="yes_idr"> Yes — income-driven repayment only (not PSLF)</label>
+        <label><input type="radio" name="pslf" value="no"> No student loans / not on IDR</label>
+      </div>
+    </div>
+
+    <div class="question">
+      <label>2. Is there a large income difference between spouses?</label>
+      <div class="radio-group">
+        <label><input type="radio" name="income_gap" value="large"> Yes — one spouse earns significantly more (e.g. 3× or more)</label>
+        <label><input type="radio" name="income_gap" value="similar"> Similar incomes (within ~30–40% of each other)</label>
+      </div>
+    </div>
+
+    <div class="question">
+      <label>3. Does either spouse have significant out-of-pocket medical expenses?
+        <span class="hint">(Medical deductions require expenses to exceed 7.5% of AGI — a lower individual AGI helps)</span>
+      </label>
+      <div class="radio-group">
+        <label><input type="radio" name="medical_big" value="yes"> Yes — one spouse has very large out-of-pocket medical costs</label>
+        <label><input type="radio" name="medical_big" value="no"> No</label>
+      </div>
+    </div>
+
+    <div class="question">
+      <label>4. Is either spouse concerned about liability for the other's tax debt, back taxes, or legal issues?</label>
+      <div class="radio-group">
+        <label><input type="radio" name="liability" value="yes"> Yes — want to keep tax liability separate</label>
+        <label><input type="radio" name="liability" value="no"> No concerns</label>
+      </div>
+    </div>
+
+    <div class="question">
+      <label>5. Are you or your spouse currently separated or in the process of divorcing?</label>
+      <div class="radio-group">
+        <label><input type="radio" name="separation" value="yes"> Yes</label>
+        <label><input type="radio" name="separation" value="no"> No</label>
+      </div>
+    </div>
+
+    <div class="question">
+      <label>6. Does either spouse have a side business or self-employment income?</label>
+      <div class="radio-group">
+        <label><input type="radio" name="selfempl" value="both"> Both spouses</label>
+        <label><input type="radio" name="selfempl" value="one"> One spouse only</label>
+        <label><input type="radio" name="selfempl" value="none"> Neither</label>
+      </div>
+    </div>
+
+    <div class="question">
+      <label>7. Do you have qualifying children under age 17 who lived with you for more than half the year?</label>
+      <div class="radio-group">
+        <label><input type="radio" name="children" value="yes"> Yes</label>
+        <label><input type="radio" name="children" value="no"> No</label>
+      </div>
+    </div>
+
+    <div class="question">
+      <label>8. Do you or your spouse contribute to a Traditional IRA, and does either of you have a workplace retirement plan (401k, 403b, pension, etc.)?</label>
+      <div class="radio-group">
+        <label><input type="radio" name="ira" value="ira_workplace"> Yes — contributing to a Traditional IRA, and at least one spouse has a workplace plan</label>
+        <label><input type="radio" name="ira" value="ira_no_workplace"> Yes — contributing to a Traditional IRA, but neither spouse has a workplace plan</label>
+        <label><input type="radio" name="ira" value="roth_only"> Contributing to a Roth IRA only (no Traditional IRA deduction involved)</label>
+        <label><input type="radio" name="ira" value="none"> No IRA contributions</label>
+      </div>
+    </div>
+
+    <div style="margin-top:8px; display:flex; gap:8px; flex-wrap:wrap;">
+      <button class="btn" onclick="calcStatus()">See My Filing Status Guidance</button>
+      <button class="btn btn-outline" onclick="resetStatus()">Reset</button>
+    </div>
+
+    <div class="result" id="status-result"></div>
+  </div>
+
+  <div class="card">
+    <h2>Understanding the Standard Deduction</h2>
+    <p class="subtitle">The foundation of most filing decisions — and why filing status changes it.</p>
+    <div class="info-box">
+      <strong>What is it?</strong> Instead of listing every deductible expense (mortgage interest, charitable gifts, state taxes, etc.), you claim a flat dollar amount that reduces your taxable income. Most filers take the standard deduction because their actual expenses don't exceed the flat amount.<br><br>
+      <strong>2025 amounts:</strong><br>
+      &nbsp;&nbsp;• Married Filing Jointly: <strong>$30,000</strong><br>
+      &nbsp;&nbsp;• Single: <strong>$15,000</strong><br>
+      &nbsp;&nbsp;• Married Filing Separately: <strong>$15,000 each</strong><br>
+      &nbsp;&nbsp;• Head of Household: <strong>$22,500</strong><br><br>
+      <strong>When to itemize instead:</strong> Only if your actual deductible expenses — mortgage interest, state and local taxes (capped at $10,000), charitable donations, qualifying medical expenses — total more than your standard deduction. For most people, they do not.<br><br>
+      <strong>The MFS catch:</strong> Each MFS spouse gets $15,000, the same $30,000 combined as MFJ. But MFS filers lose access to the Child Tax Credit, EITC, and most education credits — making the true cost of filing separately far higher than the deduction math alone suggests.<br><br>
+      <strong>Note:</strong> If one spouse itemizes on an MFS return, the other must also itemize — even if their itemized deductions are below the standard deduction amount.
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Why PSLF Changes Everything</h2>
+    <p class="subtitle">The case where filing separately is almost always worth it.</p>
+    <div class="info-box">
+      <strong>What is PSLF?</strong> Public Service Loan Forgiveness cancels remaining federal student loan balances after 120 qualifying payments while working full-time for a government or qualifying nonprofit employer.<br><br>
+      <strong>The catch:</strong> Monthly payments on income-driven plans are based on household income. If you file jointly, your spouse's income is included — dramatically raising your payment and the total you pay before forgiveness.<br><br>
+      <strong>Example:</strong> A nurse at a public hospital earning $80k/yr. Spouse earns $120k. Filing jointly → combined AGI $200k → much higher monthly IDR payment. Filing separately → only nurse's $80k counts → much lower payment → more forgiven at 10 years. The tax cost of filing separately is often far less than the loan payment savings.<br><br>
+      <strong>Recommendation:</strong> Run the numbers with a student loan calculator <em>and</em> a CPA before tax season.
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Child Tax Credit &amp; Filing Status</h2>
+    <p class="subtitle">How the updated $2,200 Child Tax Credit interacts with your filing decision.</p>
+    <div class="info-box">
+      <strong>Updated Credit Amount:</strong> The Child Tax Credit has been increased to <strong>$2,200 per qualifying child under age 17</strong> and is now permanent.<br><br>
+      <strong>Filing Separately Limits or Eliminates It:</strong> MFS filers face significant restrictions on the Child Tax Credit — in many cases it cannot be claimed at all. This can dramatically reduce your refund.<br><br>
+      <strong>Who qualifies?</strong> The child must be under age 17 at year-end and must have lived with you for more than half the tax year.<br><br>
+      <strong>Bottom line:</strong> If you have children, the potential loss of $2,200 per child is a major factor favoring joint filing. Always model the full credit impact before choosing MFS.
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>IRA Contributions &amp; Filing Status</h2>
+    <p class="subtitle">Filing separately can severely limit your IRA deduction — a hidden cost many filers miss.</p>
+    <div class="info-box">
+      <strong>Traditional IRA deduction — MFS with a workplace plan:</strong> If you file separately and either spouse is covered by a workplace retirement plan (401k, 403b, pension), the Traditional IRA deduction phases out at just <strong>$0–$10,000</strong> of income. At almost any income level, the deduction is effectively eliminated.<br><br>
+      <strong>Traditional IRA deduction — MFJ with one spouse covered:</strong> The non-covered spouse can deduct a full Traditional IRA contribution up to a much higher combined income (~$236,000 for 2025). Filing jointly preserves this deduction for most couples.<br><br>
+      <strong>Roth IRA income limits — MFS:</strong> The Roth IRA contribution ability phases out at just $0–$10,000 when filing separately (vs. $236,000–$246,000 jointly). Most MFS filers cannot contribute to a Roth IRA directly.<br><br>
+      <strong>Contribution limits (2025):</strong> $7,000/person per year ($8,000 if age 50+).<br><br>
+      <strong>Bottom line:</strong> If either spouse has a workplace plan and you're considering MFS, model the full loss of IRA deductibility — it can add thousands in taxable income compared to filing jointly.
+    </div>
+  </div>
+
+</div>
+
+<!-- ══════════════════════════════════════
+     TAB 3 — Purchase & Tax Credits
+     ══════════════════════════════════════ -->
+<div id="tab-purchase" class="tab-panel">
+
+  <div class="card">
+    <h2>Should I Buy Now or Wait? (Tax Credit Timing)</h2>
+    <p class="subtitle">Large purchases — EVs, solar, home improvements, and education — can come with significant federal or state credits. Timing matters.</p>
+
+    <!-- Q1: Multi-select purchase types -->
+    <div class="question">
+      <label>1. What types of purchases are you considering?
+        <span class="hint">(select all that apply)</span>
+      </label>
+      <div class="check-group" id="purchase-types">
+        <label><input type="checkbox" value="ev"> Electric vehicle (EV) or plug-in hybrid — <em>federal credit expired 9/30/2025</em></label>
+        <label><input type="checkbox" value="ev_charger"> EV home charging equipment (Level 2 home charger)</label>
+        <label><input type="checkbox" value="solar_owned"> Solar panels — purchased outright (cash or loan)</label>
+        <label><input type="checkbox" value="solar_lease"> Solar panels — lease or power purchase agreement (PPA)</label>
+        <label><input type="checkbox" value="home_energy"> Home energy improvements (heat pump, insulation, windows)</label>
+        <label><input type="checkbox" value="appliance"> Energy-efficient appliances (HVAC, water heater)</label>
+        <label><input type="checkbox" value="aotc"> College tuition — American Opportunity Tax Credit (AOTC)</label>
+        <label><input type="checkbox" value="529"> 529 college savings plan contribution</label>
+        <label><input type="checkbox" value="home_purchase"> Buying a home</label>
+        <label><input type="checkbox" value="other"> Other large purchase</label>
+      </div>
+    </div>
+
+    <!-- Q2: Income — shows married/single context -->
+    <div class="question">
+      <label>2. What is your approximate gross income for this year?</label>
+      <div class="radio-group">
+        <label><input type="radio" name="p_income" value="low"> Under $75,000 (single) &nbsp;/&nbsp; Under $150,000 (married jointly)</label>
+        <label><input type="radio" name="p_income" value="mid"> $75k–$150k (single) &nbsp;/&nbsp; $150k–$300k (married jointly)</label>
+        <label><input type="radio" name="p_income" value="high"> Over the above — income may phase out some credits</label>
+      </div>
+    </div>
+
+    <div class="question">
+      <label>3. Do you expect your income or tax situation to change significantly next year?</label>
+      <div class="radio-group">
+        <label><input type="radio" name="p_change" value="higher"> Yes — income will be higher next year</label>
+        <label><input type="radio" name="p_change" value="lower"> Yes — income will be lower next year</label>
+        <label><input type="radio" name="p_change" value="same"> About the same</label>
+      </div>
+    </div>
+
+    <div class="question">
+      <label>4. Are you aware of any upcoming policy changes or deadlines affecting these credits?</label>
+      <div class="radio-group">
+        <label><input type="radio" name="p_deadline" value="expiring"> Yes — I've heard a credit may expire or be reduced soon</label>
+        <label><input type="radio" name="p_deadline" value="new_credit"> Yes — a new or expanded credit is coming that I want to wait for</label>
+        <label><input type="radio" name="p_deadline" value="unknown"> Not sure</label>
+        <label><input type="radio" name="p_deadline" value="stable"> No changes expected</label>
+      </div>
+    </div>
+
+    <div class="question">
+      <label>5. Do you expect to owe federal taxes this year?
+        <span class="hint">(Many credits are nonrefundable — they only offset what you owe)</span>
+      </label>
+      <div class="radio-group">
+        <label><input type="radio" name="p_liability" value="yes"> Yes — I expect to owe taxes</label>
+        <label><input type="radio" name="p_liability" value="maybe"> Not sure</label>
+        <label><input type="radio" name="p_liability" value="no"> No — I usually get a large refund or owe nothing</label>
+      </div>
+    </div>
+
+    <div style="margin-top:8px; display:flex; gap:8px; flex-wrap:wrap;">
+      <button class="btn" onclick="calcPurchase()">Get Purchase Timing Guidance</button>
+      <button class="btn btn-outline" onclick="resetPurchase()">Reset</button>
+    </div>
+
+    <div class="result" id="purchase-result"></div>
+  </div>
+
+  <div class="card">
+    <h2>Key Tax Credits at a Glance <span style="font-size:0.75rem; color:var(--muted); font-weight:400;">(status as of 2025–2026)</span></h2>
+    <p class="subtitle">Verify all amounts and deadlines at IRS.gov before purchasing.</p>
+    <div style="overflow-x:auto;">
+      <table style="width:100%; border-collapse:collapse; font-size:0.84rem;">
+        <thead>
+          <tr style="background:#f1f5f9;">
+            <th style="padding:10px 12px; text-align:left; border-bottom:2px solid var(--border);">Purchase</th>
+            <th style="padding:10px 12px; text-align:left; border-bottom:2px solid var(--border);">Credit</th>
+            <th style="padding:10px 12px; text-align:left; border-bottom:2px solid var(--border);">Max Amount</th>
+            <th style="padding:10px 12px; text-align:left; border-bottom:2px solid var(--border);">Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td style="padding:10px 12px; border-bottom:1px solid var(--border);">New EV / PHEV</td>
+            <td style="padding:10px 12px; border-bottom:1px solid var(--border);">Clean Vehicle Credit (§30D)</td>
+            <td style="padding:10px 12px; border-bottom:1px solid var(--border);">$7,500</td>
+            <td style="padding:10px 12px; border-bottom:1px solid var(--border);"><span class="badge badge-red">Expired 9/30/2025</span></td>
+          </tr>
+          <tr>
+            <td style="padding:10px 12px; border-bottom:1px solid var(--border);">Used EV</td>
+            <td style="padding:10px 12px; border-bottom:1px solid var(--border);">Previously Owned Clean Vehicle (§25E)</td>
+            <td style="padding:10px 12px; border-bottom:1px solid var(--border);">$4,000</td>
+            <td style="padding:10px 12px; border-bottom:1px solid var(--border);"><span class="badge badge-red">Expired 9/30/2025</span></td>
+          </tr>
+          <tr>
+            <td style="padding:10px 12px; border-bottom:1px solid var(--border);">EV Home Charger</td>
+            <td style="padding:10px 12px; border-bottom:1px solid var(--border);">Alt. Fuel Vehicle Refueling (§30C)</td>
+            <td style="padding:10px 12px; border-bottom:1px solid var(--border);">$1,000</td>
+            <td style="padding:10px 12px; border-bottom:1px solid var(--border);"><span class="badge badge-green">Active through 6/30/2026</span></td>
+          </tr>
+          <tr>
+            <td style="padding:10px 12px; border-bottom:1px solid var(--border);">Solar (purchased/owned)</td>
+            <td style="padding:10px 12px; border-bottom:1px solid var(--border);">Residential Clean Energy (§25D)</td>
+            <td style="padding:10px 12px; border-bottom:1px solid var(--border);">30% of cost</td>
+            <td style="padding:10px 12px; border-bottom:1px solid var(--border);"><span class="badge badge-red">Expired 12/31/2025</span> <span class="badge badge-yellow">Carryforward allowed</span></td>
+          </tr>
+          <tr>
+            <td style="padding:10px 12px; border-bottom:1px solid var(--border);">Solar (lease / PPA)</td>
+            <td style="padding:10px 12px; border-bottom:1px solid var(--border);">§25D (passed through installer)</td>
+            <td style="padding:10px 12px; border-bottom:1px solid var(--border);">30% benefit</td>
+            <td style="padding:10px 12px; border-bottom:1px solid var(--border);"><span class="badge badge-green">Active through 2027</span></td>
+          </tr>
+          <tr>
+            <td style="padding:10px 12px; border-bottom:1px solid var(--border);">Heat pump / insulation / windows</td>
+            <td style="padding:10px 12px; border-bottom:1px solid var(--border);">Energy Efficient Home Improvement (§25C)</td>
+            <td style="padding:10px 12px; border-bottom:1px solid var(--border);">$3,200/yr</td>
+            <td style="padding:10px 12px; border-bottom:1px solid var(--border);"><span class="badge badge-yellow">Verify at IRS.gov</span></td>
+          </tr>
+          <tr>
+            <td style="padding:10px 12px; border-bottom:1px solid var(--border);">Energy-efficient appliances</td>
+            <td style="padding:10px 12px; border-bottom:1px solid var(--border);">§25C (water heaters, HVAC)</td>
+            <td style="padding:10px 12px; border-bottom:1px solid var(--border);">Up to $2,000</td>
+            <td style="padding:10px 12px; border-bottom:1px solid var(--border);"><span class="badge badge-yellow">Verify at IRS.gov</span></td>
+          </tr>
+          <tr>
+            <td style="padding:10px 12px; border-bottom:1px solid var(--border);">College tuition (1st–4th year undergrad)</td>
+            <td style="padding:10px 12px; border-bottom:1px solid var(--border);">American Opportunity Tax Credit (AOTC)</td>
+            <td style="padding:10px 12px; border-bottom:1px solid var(--border);">$2,500 / student</td>
+            <td style="padding:10px 12px; border-bottom:1px solid var(--border);"><span class="badge badge-green">Active</span> <span class="badge badge-blue">40% refundable</span></td>
+          </tr>
+          <tr>
+            <td style="padding:10px 12px;">529 college savings contribution</td>
+            <td style="padding:10px 12px;">State deduction / credit (varies)</td>
+            <td style="padding:10px 12px;">State-dependent</td>
+            <td style="padding:10px 12px;"><span class="badge badge-green">Active</span> <span class="badge badge-yellow">No federal deduction</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p style="font-size:0.75rem; color:var(--muted); margin-top:10px;">AOTC income phase-out: $80,000–$90,000 (single) / $160,000–$180,000 (joint). State and local incentives may still apply where the federal credit has expired. Always verify with IRS.gov before purchasing.</p>
+  </div>
+
+  <div class="card">
+    <h2>State Tax Considerations</h2>
+    <p class="subtitle">Federal credits are only part of the picture — state incentives vary significantly and can be substantial.</p>
+    <div class="info-box">
+      <strong>Electric Vehicles:</strong> Even though the federal EV credit expired 9/30/2025, several states offer their own programs. Examples: California (Clean Vehicle Rebate up to $7,500), Colorado (state EV tax credit up to $5,000), New York, Massachusetts, and others. Check your state DMV or energy office before ruling out EV savings.<br><br>
+      <strong>529 College Savings:</strong> Over 30 states offer a state income tax deduction or credit for 529 contributions — but rules vary widely. Some states (NY, IL, VA) require contributions to the in-state plan to qualify; others (AZ, MO, PA) allow deductions for any plan. Deadlines are typically December 31 of the tax year. Look up your state at <em>savingforcollege.com</em>.<br><br>
+      <strong>Solar &amp; Home Energy:</strong> Many states and utilities offer rebates, credits, or net-metering programs independent of federal credits. Even where the federal solar credit has expired, state programs may still provide meaningful savings. Check <em>dsireusa.org</em> for your state.<br><br>
+      <strong>No State Income Tax:</strong> Nine states have no income tax (FL, TX, WA, NV, SD, WY, AK, TN, NH). Filers in these states don't benefit from state-level deductions, but also don't face state capital gains or ordinary income tax — which changes the calculus on Roth conversions and investment timing.<br><br>
+      <strong>Where to look:</strong> Your state's department of revenue · <em>dsireusa.org</em> (energy incentives) · <em>savingforcollege.com</em> (529 plans) · your state DMV (EV rebates).
+    </div>
+  </div>
+
+</div>
+
+<!-- ══════════════════════════════════════
+     TAB 4 — Changelog
+     ══════════════════════════════════════ -->
+<div id="tab-changelog" class="tab-panel">
+
+  <div class="card">
+    <h2>Changelog</h2>
+    <p class="subtitle">Version history and updates to this tool.</p>
+
+    <div style="margin-bottom: 28px;">
+      <div style="display:flex; align-items:baseline; gap:12px; margin-bottom:12px;">
+        <span style="font-size:1rem; font-weight:700; color:var(--primary);">v2.2</span>
+        <span style="font-size:0.8rem; color:var(--muted);">April 2026</span>
+        <span class="badge badge-blue">Current</span>
+      </div>
+
+      <p style="font-size:0.85rem; font-weight:600; color:var(--text); margin-bottom:8px;">Tab 1 — How Should I File?</p>
+      <ul style="font-size:0.85rem; line-height:1.7; color:var(--text); padding-left:20px; margin-bottom:14px;">
+        <li>Marriage status now dynamically updates the AGI question — married filers see a note clarifying that the threshold applies to <strong>combined household AGI</strong>; single filers see individual AGI context.</li>
+        <li>Added <strong>TaxGPT / AI Tax Tools</strong> to the filing method comparison table as an intermediate/supplemental option between paid software and CPA. Mentioned in results for moderate and complex scenarios.</li>
+      </ul>
+
+      <p style="font-size:0.85rem; font-weight:600; color:var(--text); margin-bottom:8px;">Tab 3 — Purchase &amp; Tax Credits</p>
+      <ul style="font-size:0.85rem; line-height:1.7; color:var(--text); padding-left:20px; margin-bottom:14px;">
+        <li>Purchase type selector converted from <strong>single-select (radio) to multi-select (checkboxes)</strong> — users can now select multiple purchase types and receive combined guidance for all of them in a single result.</li>
+        <li>Results for multiple selections are organized by purchase type with clear section headers and a single overall timing verdict based on the highest-urgency item selected.</li>
+      </ul>
+    </div>
+
+    <div style="border-top: 1px solid var(--border); padding-top: 20px; margin-bottom: 28px;">
+      <div style="display:flex; align-items:baseline; gap:12px; margin-bottom:12px;">
+        <span style="font-size:1rem; font-weight:700; color:var(--primary);">v2.1</span>
+        <span style="font-size:0.8rem; color:var(--muted);">April 2026</span>
+      </div>
+
+      <p style="font-size:0.85rem; font-weight:600; color:var(--text); margin-bottom:8px;">Tab 1 — How Should I File?</p>
+      <ul style="font-size:0.85rem; line-height:1.7; color:var(--text); padding-left:20px; margin-bottom:14px;">
+        <li>Added marriage routing question at the top — married filers see an inline prompt to visit the Joint vs. Separate tab.</li>
+      </ul>
+
+      <p style="font-size:0.85rem; font-weight:600; color:var(--text); margin-bottom:8px;">Tab 2 — Joint vs. Separate</p>
+      <ul style="font-size:0.85rem; line-height:1.7; color:var(--text); padding-left:20px; margin-bottom:14px;">
+        <li>Added Q8: IRA contributions and workplace retirement plan coverage.</li>
+        <li>Added IRA &amp; Filing Status info card (MFS phases out Traditional IRA deduction at $0–$10,000).</li>
+        <li>Added Understanding the Standard Deduction info card with 2025 amounts for all filing statuses.</li>
+      </ul>
+
+      <p style="font-size:0.85rem; font-weight:600; color:var(--text); margin-bottom:8px;">Tab 3 — Purchase &amp; Tax Credits</p>
+      <ul style="font-size:0.85rem; line-height:1.7; color:var(--text); padding-left:20px; margin-bottom:14px;">
+        <li>Added 529 college savings plan purchase type and State Tax Considerations info card.</li>
+      </ul>
+    </div>
+
+    <div style="border-top: 1px solid var(--border); padding-top: 20px; margin-bottom: 28px;">
+      <div style="display:flex; align-items:baseline; gap:12px; margin-bottom:12px;">
+        <span style="font-size:1rem; font-weight:700; color:var(--primary);">v2.0</span>
+        <span style="font-size:0.8rem; color:var(--muted);">April 2026</span>
+      </div>
+
+      <p style="font-size:0.85rem; font-weight:600; color:var(--text); margin-bottom:8px;">Tab 1 — How Should I File?</p>
+      <ul style="font-size:0.85rem; line-height:1.7; color:var(--text); padding-left:20px; margin-bottom:14px;">
+        <li>Updated IRS Free File income threshold to $89,000 AGI. Added VITA ($69k), TCE (60+), and Free Commercial Software options.</li>
+        <li>Added college tuition life event checkbox; added Q7 (age 60+).</li>
+      </ul>
+
+      <p style="font-size:0.85rem; font-weight:600; color:var(--text); margin-bottom:8px;">Tab 2 — Joint vs. Separate</p>
+      <ul style="font-size:0.85rem; line-height:1.7; color:var(--text); padding-left:20px; margin-bottom:14px;">
+        <li>Added Q7 (qualifying children); updated Child Tax Credit to $2,200/child (permanent). Updated 2025 standard deduction figures.</li>
+      </ul>
+
+      <p style="font-size:0.85rem; font-weight:600; color:var(--text); margin-bottom:8px;">Tab 3 — Purchase &amp; Tax Credits</p>
+      <ul style="font-size:0.85rem; line-height:1.7; color:var(--text); padding-left:20px; margin-bottom:14px;">
+        <li>Marked federal EV credits expired (9/30/2025). Added EV charger (§30C, active through 6/30/2026). Split solar into purchased (expired 12/31/2025, carryforward allowed) vs. lease/PPA (active through 2027). Added AOTC.</li>
+      </ul>
+    </div>
+
+    <div style="border-top: 1px solid var(--border); padding-top: 20px;">
+      <div style="display:flex; align-items:baseline; gap:12px; margin-bottom:12px;">
+        <span style="font-size:1rem; font-weight:700; color:var(--muted);">v1.0</span>
+        <span style="font-size:0.8rem; color:var(--muted);">Initial release</span>
+      </div>
+      <ul style="font-size:0.85rem; line-height:1.7; color:var(--text); padding-left:20px;">
+        <li>Tab 1: Filing method recommender (free / paid software / tax professional) with income, complexity, and comfort scoring.</li>
+        <li>Tab 2: MFJ vs. MFS guidance covering PSLF, IDR, medical expenses, liability, and separation scenarios.</li>
+        <li>Tab 3: Purchase timing tool for EVs, home energy improvements, and appliances.</li>
+      </ul>
+    </div>
+  </div>
+
+</div>
+
+<p class="disclaimer">
+  This tool provides general educational guidance only and does not constitute tax, legal, or financial advice.
+  Tax laws change frequently. Consult a licensed CPA, enrolled agent, or tax attorney for advice specific to your situation.
+  IRS.gov is the authoritative source for current rules.
+</p>
+
+<script>
+  // ─── Global state ─────────────────────────────────────────────
+  let marriedStatus = null;
+
+  // ─── Marriage context — updates AGI hint and routing note ─────
+  function updateMarriageContext(val) {
+    marriedStatus = val;
+    const hint  = document.getElementById('married-hint');
+    const note  = document.getElementById('agi-context-note');
+    if (val === 'yes') {
+      hint.style.display = 'block';
+      note.style.display = 'block';
+      note.textContent = 'Married filers (filing jointly): these thresholds apply to your combined household AGI — both spouses\' income added together.';
+    } else {
+      hint.style.display = 'none';
+      note.style.display = 'block';
+      note.textContent = 'Enter your individual AGI for the tax year.';
+    }
+  }
+
+  // ─── Tab switching ────────────────────────────────────────────
+  function switchTab(id) {
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('tab-' + id).classList.add('active');
+    event.target.classList.add('active');
+  }
+
+  // ─── Helpers ─────────────────────────────────────────────────
+  function getRadio(name) {
+    const el = document.querySelector(`input[name="${name}"]:checked`);
+    return el ? el.value : null;
+  }
+  function getChecked(groupId) {
+    return [...document.querySelectorAll(`#${groupId} input:checked`)].map(i => i.value);
+  }
+  function showResult(id, type, title, bullets, extra) {
+    const el = document.getElementById(id);
+    el.className = `result show ${type}`;
+    el.innerHTML = `<h3>${title}</h3>` +
+      `<ul>${bullets.map(b => `<li>${b}</li>`).join('')}</ul>` +
+      (extra ? `<div class="divider"></div><p>${extra}</p>` : '');
+    el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  // ─── TAB 1: Prep method ───────────────────────────────────────
+  function calcPrep() {
+    const income     = getRadio('income');
+    const incomeType = getRadio('income_type');
+    const itemize    = getRadio('itemize');
+    const comfort    = getRadio('comfort');
+    const audit      = getRadio('audit');
+    const age60      = getRadio('age60');
+    const lifeEvents = getChecked('life-events');
+
+    if (!income || !incomeType || !itemize || !comfort || !audit || !age60) {
+      alert('Please answer all questions before getting a recommendation.');
+      return;
+    }
+
+    let score = 0;
+
+    if (income === 'high') score += 3;
+    else if (income === 'mid') score += 1;
+
+    const typeScores = { w2: 0, multi_w2: 1, investments: 2, self_employed: 3, rental: 3, business: 5 };
+    score += typeScores[incomeType] || 0;
+
+    if (lifeEvents.includes('pslf'))        score += 4;
+    if (lifeEvents.includes('foreign'))     score += 4;
+    if (lifeEvents.includes('inheritance')) score += 3;
+    if (lifeEvents.includes('home'))        score += 1;
+    if (lifeEvents.includes('married'))     score += 2;
+    if (lifeEvents.includes('baby'))        score += 1;
+    if (lifeEvents.includes('medical'))     score += 1;
+    if (lifeEvents.includes('college'))     score += 1;
+
+    if (itemize === 'yes') score += 1;
+    if (comfort === 'unsure' || comfort === 'delegate') score += 2;
+    if (audit === 'yes') score += 4;
+    else if (audit === 'maybe') score += 1;
+
+    const freeEligible = (income === 'under69' || income === 'under89') &&
+                         incomeType === 'w2' &&
+                         lifeEvents.every(e => ['baby','medical','college','nothing'].includes(e));
+
+    let type, title, bullets, extra;
+
+    if (score <= 2 && freeEligible) {
+      type  = 'success';
+      title = 'Free Filing Looks Like a Great Fit';
+      bullets = [
+        income === 'under69'
+          ? 'Your income qualifies for <strong>VITA</strong> (Volunteer Income Tax Assistance) — free in-person help from IRS-certified volunteers. Find a site at irs.gov/vita.'
+          : 'Your AGI likely qualifies for <strong>IRS Free File Guided Tax</strong> (AGI ≤ $89,000). Start at irs.gov/freefile.',
+        age60 === 'yes' ? '<strong>TCE (Tax Counseling for the Elderly)</strong> is available at no cost and specializes in pensions and retirement income.' : null,
+        'With simple W-2 income and no major life changes, free tools handle your return well.',
+        lifeEvents.includes('college') ? 'You indicated college tuition — confirm your free filing option supports Form 8863 for the American Opportunity Tax Credit (up to $2,500/student).' : 'Consider Cash App Taxes or FreeTaxUSA as free options even above the IRS Free File AGI cap.',
+        'TaxGPT (taxgpt.com) can answer specific tax questions for free if anything comes up while you file.',
+      ].filter(Boolean);
+      extra = 'Start at <strong>irs.gov/freefile</strong> — never navigate through a paid software company\'s homepage or you may be upsold.';
+
+    } else if (score <= 6) {
+      type  = 'warn';
+      title = 'Paid Tax Software Is Likely the Right Choice';
+      bullets = [
+        'Your situation has moderate complexity — paid software guides you step-by-step.',
+        'TurboTax, H&R Block, TaxAct, and FreeTaxUSA Premium all handle W-2s, investments, and itemizing well.',
+        'Look for software that includes audit support if you have concerns.',
+        incomeType === 'self_employed' ? 'Choose a "self-employed" or "home & business" tier to capture all Schedule C deductions.' : null,
+        lifeEvents.includes('home') ? 'Your home purchase or sale adds complexity — pick software that walks through Form 8949 and mortgage interest deductions.' : null,
+        lifeEvents.includes('college') ? 'The American Opportunity Tax Credit (up to $2,500/student, 40% refundable) is supported in paid software — verify income eligibility ($80k–$90k single / $160k–$180k joint phase-out).' : null,
+        age60 === 'yes' && (income === 'under69' || income === 'under89') ? 'Even if paid software fits, <strong>TCE</strong> offers free in-person help for retirees — worth exploring if you prefer guided assistance.' : null,
+        '<strong>TaxGPT</strong> (taxgpt.com) is a useful supplement — use it to understand deductions, verify you haven\'t missed anything, or prepare questions before or after filing.',
+      ].filter(Boolean);
+      extra = 'Prices vary widely ($30–$180). H&R Block and FreeTaxUSA are often cheaper than TurboTax for identical results.';
+
+    } else {
+      type  = 'danger';
+      title = 'A Tax Professional Is Strongly Recommended';
+      bullets = [
+        score >= 10 ? 'Your situation has significant complexity — a CPA or Enrolled Agent (EA) will minimize errors and optimize your outcome.' : 'Several factors suggest professional guidance will pay for itself.',
+        lifeEvents.includes('pslf') ? '<strong>PSLF + filing status:</strong> A student loan-savvy CPA can model whether filing separately saves more on loan payments than it costs in taxes.' : null,
+        lifeEvents.includes('foreign') ? 'Foreign income or accounts (FBAR, Form 8938) carry steep penalties for errors — do not DIY this.' : null,
+        lifeEvents.includes('inheritance') ? 'A large inheritance may involve estate tax, stepped-up basis, and other complex issues best handled by a professional.' : null,
+        incomeType === 'business' ? 'Business owners with K-1s, payroll, or entity structures need coordinated business + personal tax filing.' : null,
+        incomeType === 'rental' ? 'Rental property involves depreciation, passive loss rules, and Schedule E — a CPA ensures you don\'t leave deductions on the table.' : null,
+        audit === 'yes' ? 'With an active IRS notice, you need a professional who can respond on your behalf.' : null,
+        comfort === 'delegate' ? 'You\'d rather delegate — a CPA or EA provides peace of mind and often finds deductions that pay for their fee.' : null,
+        '<strong>Consider TaxGPT</strong> (taxgpt.com) before your CPA meeting — use it to organize your questions and understand the basics. This can make the session more efficient and reduce billable time.',
+      ].filter(Boolean);
+      extra = 'Look for a <strong>CPA</strong> (Certified Public Accountant) or <strong>EA</strong> (IRS Enrolled Agent). Use the IRS "Find a Tax Pro" directory or ask for referrals. Avoid storefront chains for complex returns.';
+    }
+
+    showResult('prep-result', type, title, bullets, extra);
+  }
+
+  function resetPrep() {
+    document.querySelectorAll('#tab-prep input').forEach(i => i.checked = false);
+    document.getElementById('agi-context-note').style.display = 'none';
+    document.getElementById('married-hint').style.display = 'none';
+    marriedStatus = null;
+    const r = document.getElementById('prep-result');
+    r.className = 'result'; r.innerHTML = '';
+  }
+
+  // ─── TAB 2: Filing status ─────────────────────────────────────
+  function calcStatus() {
+    const pslf       = getRadio('pslf');
+    const incomeGap  = getRadio('income_gap');
+    const medicalBig = getRadio('medical_big');
+    const liability  = getRadio('liability');
+    const separation = getRadio('separation');
+    const selfempl   = getRadio('selfempl');
+    const children   = getRadio('children');
+    const ira        = getRadio('ira');
+
+    if (!pslf || !incomeGap || !medicalBig || !liability || !separation || !selfempl || !children || !ira) {
+      alert('Please answer all questions first.');
+      return;
+    }
+
+    let separateReasons = [];
+    let jointReasons    = [];
+
+    if (pslf === 'yes_pslf') separateReasons.push('<strong>PSLF — strong case for MFS:</strong> IDR payments are calculated on individual income only when filing separately. Over 10 years the loan savings almost always outweigh the higher tax bill.');
+    if (pslf === 'yes_idr')  separateReasons.push('<strong>Income-Driven Repayment:</strong> Filing separately lowers your IDR payment, but unlike PSLF you\'ll repay all principal. Model both scenarios — the math depends on loan balance, income gap, and timeline.');
+    if (medicalBig === 'yes') separateReasons.push('<strong>Large medical expenses:</strong> The deduction threshold is 7.5% of AGI. A lower individual AGI (by filing separately) may allow more expenses to exceed it and become deductible.');
+    if (liability === 'yes')  separateReasons.push('<strong>Liability protection:</strong> Filing separately means you are not responsible for your spouse\'s tax errors or unpaid taxes.');
+    if (separation === 'yes') separateReasons.push('<strong>Separation/divorce:</strong> Filing separately is often appropriate when legally separated or when you want a clean financial separation.');
+
+    if (incomeGap === 'similar') jointReasons.push('Similar incomes mean little to no "marriage penalty" — joint filing gives access to better brackets and credits.');
+    if (selfempl === 'both')     jointReasons.push('With both spouses self-employed, joint filing simplifies the return and may allow more flexibility deducting losses.');
+
+    jointReasons.push('Married Filing Jointly gets a higher standard deduction ($30,000 for 2025 vs $15,000 each MFS).');
+    jointReasons.push('Many credits (Child Tax Credit, EITC, education credits) are reduced or unavailable when filing separately.');
+
+    if (ira === 'ira_workplace') {
+      separateReasons.push('<strong>IRA deduction eliminated by MFS:</strong> When filing separately with a workplace retirement plan, the Traditional IRA deduction phases out at $0–$10,000 of income — effectively wiped out at almost any income level.');
+      jointReasons.push('Filing jointly preserves the Traditional IRA deduction for the non-covered spouse up to ~$236,000 combined income.');
+    } else if (ira === 'roth_only') {
+      separateReasons.push('<strong>Roth IRA contributions restricted by MFS:</strong> The Roth IRA phase-out for MFS filers is $0–$10,000 — most MFS filers cannot contribute to a Roth IRA directly.');
+      jointReasons.push('Roth IRA contributions remain available up to ~$236,000 combined income when filing jointly.');
+    } else if (ira === 'ira_no_workplace') {
+      jointReasons.push('Neither spouse has a workplace plan — Traditional IRA contributions are fully deductible regardless of filing status.');
+    }
+
+    if (children === 'yes') {
+      if (separateReasons.length > 0) {
+        separateReasons.push('<strong>Child Tax Credit impact ($2,200/child):</strong> The Child Tax Credit is limited or eliminated when filing separately. Factor in the full credit loss — this often tips the balance back toward joint filing.');
+      } else {
+        jointReasons.push('You have qualifying children — the Child Tax Credit ($2,200/child, permanent) is available in full jointly but limited or eliminated when filing separately.');
+      }
+    }
+
+    let type, title, bullets, extra;
+    if (separateReasons.length === 0) {
+      type = 'success'; title = 'Married Filing Jointly Is Likely Better for You';
+      bullets = [...jointReasons, 'No strong indicators suggest filing separately would benefit your situation.'];
+      extra = 'Always verify by running both scenarios in your tax software before filing.';
+    } else if (pslf === 'yes_pslf') {
+      type = 'danger'; title = 'Filing Separately May Be Significantly Better — Review with a Pro';
+      bullets = [...separateReasons, '<strong>Important tradeoff:</strong> MFS loses the standard deduction boost and some credits. But PSLF loan savings over 10 years can easily exceed $50,000+.'];
+      extra = 'Consult a CPA familiar with student loans. The Student Loan Planner (studentloanplanner.com) specializes in this.';
+    } else {
+      type = 'warn'; title = 'Consider Running Both Scenarios';
+      bullets = [...separateReasons, '<strong>However, joint filing still has broad advantages:</strong>', ...jointReasons];
+      extra = 'Most tax software lets you run a "what if" comparison between joint and separate filing. Do this before you file — the difference can be substantial.';
+    }
+
+    showResult('status-result', type, title, bullets, extra);
+  }
+
+  function resetStatus() {
+    document.querySelectorAll('#tab-status input').forEach(i => i.checked = false);
+    const r = document.getElementById('status-result');
+    r.className = 'result'; r.innerHTML = '';
+  }
+
+  // ─── TAB 3: Purchase timing — multi-select ────────────────────
+
+  const TYPE_LABELS = {
+    ev:           'Electric Vehicle (EV)',
+    ev_charger:   'EV Home Charging Equipment',
+    solar_owned:  'Solar Panels (Purchased)',
+    solar_lease:  'Solar Panels (Lease/PPA)',
+    home_energy:  'Home Energy Improvements',
+    appliance:    'Energy-Efficient Appliances',
+    aotc:         'College Tuition (AOTC)',
+    '529':        '529 College Savings',
+    home_purchase:'Home Purchase',
+    other:        'Other Purchase',
+  };
+
+  // Returns { bullets, urgency } for a single purchase type
+  function getPurchaseGuidance(pType, pIncome, pChange, pDeadline, pLiab) {
+    let bullets = [];
+    let urgency = 0;
+
+    if (pType === 'ev') {
+      bullets.push('<strong>Federal EV credit has expired:</strong> The Clean Vehicle Credit (§30D, new EVs $7,500) and Previously Owned credit (§25E, used EVs $4,000) both expired September 30, 2025. Carryforward not allowed.');
+      bullets.push('State and local EV incentives may still apply — check your state DMV or energy office.');
+      urgency = -3;
+
+    } else if (pType === 'ev_charger') {
+      bullets.push('<strong>EV home charging credit still active:</strong> §30C covers up to $1,000 for a residential Level 2 charger, active through June 30, 2026.');
+      if (pLiab === 'no') { bullets.push('<strong>Nonrefundable credit warning:</strong> §30C only offsets taxes you owe — if you typically owe little, you may not capture the full value.'); urgency -= 1; }
+      else { urgency += 1; }
+      urgency += 2;
+
+    } else if (pType === 'solar_owned') {
+      bullets.push('<strong>Federal solar credit for purchased systems expired 12/31/2025:</strong> The 30% §25D credit for outright purchases is no longer available for new installations.');
+      bullets.push('<strong>Carryforward still allowed:</strong> If you installed on or before 12/31/2025, unused credit can carry forward to future tax years.');
+      bullets.push('State and local solar incentives may still apply — check dsireusa.org.');
+      urgency = -3;
+
+    } else if (pType === 'solar_lease') {
+      bullets.push('<strong>Solar lease/PPA credit still active through 2027:</strong> The 30% §25D benefit passes through the installer to you via lower lease rates through end of 2027.');
+      bullets.push('If you haven\'t purchased outright, a lease or PPA is currently the only federally-backed solar path available.');
+      if (pLiab === 'no') { bullets.push('<strong>Nonrefundable credit warning:</strong> The credit offsets the installer\'s tax bill — confirm your lease rate reflects the full benefit.'); }
+      urgency += 2;
+
+    } else if (pType === 'aotc') {
+      bullets.push('<strong>AOTC is active:</strong> Up to $2,500/student for the first four years of undergraduate education (tuition, required fees, course materials).');
+      bullets.push('<strong>40% refundable:</strong> Up to $1,000 can be received even if you owe no federal taxes.');
+      if (pIncome === 'high') {
+        bullets.push('<strong>Income phase-out warning:</strong> AOTC phases out at $80,000–$90,000 (single) / $160,000–$180,000 (joint). Verify eligibility at your income level.');
+        urgency -= 1;
+      } else {
+        bullets.push('Income phase-out: $80k–$90k single / $160k–$180k joint. You appear within the eligible range.');
+        urgency += 1;
+      }
+      bullets.push('Ensure qualified expenses are paid in the tax year you claim the credit. Student must be enrolled at least half-time.');
+
+    } else if (pType === '529') {
+      bullets.push('<strong>No federal income tax deduction</strong> for 529 contributions — but earnings grow tax-free and qualified withdrawals are completely tax-free.');
+      bullets.push('<strong>State deduction or credit:</strong> 30+ states offer a state income tax benefit. Some require the in-state plan (NY, IL, VA); others allow any plan (AZ, MO, PA). Check savingforcollege.com.');
+      bullets.push('<strong>Year-end deadline:</strong> Most state deductions require contributions by December 31.');
+      bullets.push('<strong>SECURE 2.0 Roth rollover:</strong> Unused funds can roll to the beneficiary\'s Roth IRA — up to $35,000 lifetime (15-year account age rule applies).');
+      urgency += 1;
+
+    } else {
+      // home_energy, appliance, home_purchase, other — general logic
+      if (pIncome === 'high') { bullets.push('<strong>Income phase-out risk:</strong> Your income may exceed limits for some credits. Verify eligibility before purchasing.'); urgency -= 1; }
+      else if (pIncome === 'low') { bullets.push('Your income is below most credit phase-out thresholds — you should qualify for the full credit if other conditions are met.'); }
+
+      if (pLiab === 'no' && ['home_energy','appliance'].includes(pType)) { bullets.push('<strong>Nonrefundable credit warning:</strong> This credit only offsets taxes you owe. If you typically owe little, you may not capture the full value.'); urgency -= 2; }
+      if (pLiab === 'yes') { bullets.push('You expect to owe taxes this year — good news for nonrefundable credits.'); urgency += 1; }
+
+      if (pChange === 'higher') { bullets.push('Acting this year while in a lower bracket may yield more net value from the credit.'); urgency += 1; }
+      if (pChange === 'lower')  { bullets.push('With lower income next year your tax liability may decrease — weigh whether capturing the credit is better this year or next.'); }
+
+      if (pDeadline === 'expiring') { bullets.push('<strong>Potential deadline:</strong> If the credit may expire, acting before year-end is important. Verify the specific date.'); urgency += 3; }
+      if (pDeadline === 'new_credit') { bullets.push('<strong>Incoming credit:</strong> A new or expanded credit may be coming — confirm the effective date before deciding.'); urgency -= 2; }
+      if (pDeadline === 'unknown') { bullets.push('Tax credit rules can change with legislation. Check IRS.gov before purchasing.'); }
+
+      const typeNotes = {
+        home_energy:  'The §25C credit for heat pumps and insulation is capped at $3,200/year. Annual caps reset — spread purchases across tax years to maximize.',
+        appliance:    'The §25C credit covers qualifying heat pump water heaters (up to $2,000) and other efficient equipment (up to $1,200). Annual caps reset each year.',
+        home_purchase:'First-time homebuyer credits vary by state. Mortgage interest deduction requires itemizing. Check your state for homebuyer programs.',
+        other:        'Consider the sales tax deduction (if itemizing in a no-income-tax state), Section 179 depreciation (business use), or state-level credits.',
+      };
+      if (typeNotes[pType]) bullets.push(`<strong>Note:</strong> ${typeNotes[pType]}`);
+    }
+
+    return { bullets, urgency };
+  }
+
+  function calcPurchase() {
+    const pTypes   = getChecked('purchase-types');
+    const pIncome  = getRadio('p_income');
+    const pChange  = getRadio('p_change');
+    const pDeadline= getRadio('p_deadline');
+    const pLiab    = getRadio('p_liability');
+
+    if (pTypes.length === 0) { alert('Please select at least one type of purchase.'); return; }
+    if (!pIncome || !pChange || !pDeadline || !pLiab) { alert('Please answer all questions first.'); return; }
+
+    const sections = pTypes.map(pt => ({ pType: pt, ...getPurchaseGuidance(pt, pIncome, pChange, pDeadline, pLiab) }));
+
+    let allBullets = [];
+    let maxUrgency = sections.reduce((m, s) => Math.max(m, s.urgency), -999);
+
+    if (pTypes.length === 1) {
+      allBullets = sections[0].bullets;
+    } else {
+      sections.forEach((s, i) => {
+        if (i > 0) allBullets.push('<span style="display:block;margin-top:6px;"></span>');
+        allBullets.push(`<strong style="font-size:0.9rem; color:var(--primary);">&#9656; ${TYPE_LABELS[s.pType]}</strong>`);
+        allBullets.push(...s.bullets);
+      });
+    }
+
+    let type, title, extra;
+    if (maxUrgency >= 3) {
+      type = 'danger'; title = 'Act Soon — Time-Sensitive Opportunity';
+      extra = pTypes.length > 1
+        ? 'At least one of your selected purchases has time-sensitive credit eligibility. Verify deadlines with IRS.gov or a tax advisor before purchasing.'
+        : 'The combination of your tax situation and a potential credit deadline suggests acting this year may significantly impact the value you receive.';
+    } else if (maxUrgency >= 1) {
+      type = 'warn'; title = 'This Year Looks Like a Good Time to Buy';
+      extra = 'Your tax situation appears favorable for capturing at least one of these credits. Confirm eligibility details before committing.';
+    } else if (maxUrgency < 0) {
+      type = 'success'; title = 'Consider Waiting or Adjusting Your Timing';
+      extra = 'One or more factors suggest waiting or re-evaluating. Review each purchase independently — expired federal credits may still have state-level alternatives.';
+    } else {
+      type = 'warn'; title = 'Timing Is Roughly Neutral — Verify the Details';
+      extra = 'No strong indicator to rush or wait. For each purchase, confirm you qualify for any available credit and that your tax liability is sufficient to absorb nonrefundable amounts.';
+    }
+
+    showResult('purchase-result', type, title, allBullets, extra);
+  }
+
+  function resetPurchase() {
+    document.querySelectorAll('#tab-purchase input').forEach(i => i.checked = false);
+    const r = document.getElementById('purchase-result');
+    r.className = 'result'; r.innerHTML = '';
+  }
+</script>
+
+</body>
+</html>
