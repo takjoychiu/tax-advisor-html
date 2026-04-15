@@ -1,0 +1,2631 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>TaxClear — Professional Tax Decision Assistant</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+:root{
+  --navy:#0f2240;
+  --navy-mid:#1a3560;
+  --navy-light:#244080;
+  --slate:#2e4a7a;
+  --slate-light:#3d5f96;
+  --gold:#c9a84c;
+  --gold-light:#e8c97a;
+  --cream:#f7f4ef;
+  --cream-dark:#ede9e0;
+  --white:#ffffff;
+  --text:#0f2240;
+  --text-muted:#5a6e8a;
+  --border:#d4dbe8;
+  --success:#16663a;
+  --success-bg:#edfaf3;
+  --warn:#8a5a00;
+  --warn-bg:#fff8e6;
+  --danger:#8a1515;
+  --danger-bg:#fdf0f0;
+  --sidebar-w:260px;
+  --radius:10px;
+}
+
+body{
+  font-family:'DM Sans',sans-serif;
+  background:var(--cream);
+  color:var(--text);
+  min-height:100vh;
+  display:flex;
+  flex-direction:column;
+}
+
+/* ── noise texture overlay ── */
+body::before{
+  content:'';
+  position:fixed;
+  inset:0;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+  pointer-events:none;
+  z-index:0;
+}
+
+/* ── LAYOUT ── */
+.app{display:flex;min-height:100vh;position:relative;z-index:1}
+
+/* ── SIDEBAR ── */
+.sidebar{
+  width:var(--sidebar-w);
+  background:var(--navy);
+  display:flex;
+  flex-direction:column;
+  position:fixed;
+  top:0;left:0;bottom:0;
+  z-index:100;
+  overflow-y:auto;
+}
+
+.sidebar-brand{
+  padding:28px 24px 20px;
+  border-bottom:1px solid rgba(255,255,255,0.08);
+}
+.sidebar-brand .wordmark{
+  font-family:'Playfair Display',serif;
+  font-size:1.4rem;
+  color:var(--gold-light);
+  letter-spacing:0.5px;
+}
+.sidebar-brand .tagline{
+  font-size:0.72rem;
+  color:rgba(255,255,255,0.45);
+  margin-top:3px;
+  letter-spacing:0.3px;
+  text-transform:uppercase;
+}
+
+.sidebar-nav{
+  padding:16px 0;
+  flex:1;
+}
+
+.nav-section-label{
+  font-size:0.65rem;
+  text-transform:uppercase;
+  letter-spacing:1.2px;
+  color:rgba(255,255,255,0.3);
+  padding:12px 24px 6px;
+}
+
+.nav-item{
+  display:flex;
+  align-items:center;
+  gap:12px;
+  padding:11px 24px;
+  cursor:pointer;
+  transition:background .15s;
+  border-left:3px solid transparent;
+  position:relative;
+}
+.nav-item:hover{background:rgba(255,255,255,0.05)}
+.nav-item.active{
+  background:rgba(201,168,76,0.12);
+  border-left-color:var(--gold);
+}
+.nav-item .nav-icon{
+  width:32px;height:32px;
+  border-radius:8px;
+  background:rgba(255,255,255,0.07);
+  display:flex;align-items:center;justify-content:center;
+  font-size:0.9rem;
+  flex-shrink:0;
+  transition:background .15s;
+}
+.nav-item.active .nav-icon{background:rgba(201,168,76,0.2)}
+.nav-item .nav-label{
+  font-size:0.85rem;
+  font-weight:500;
+  color:rgba(255,255,255,0.6);
+  line-height:1.3;
+}
+.nav-item.active .nav-label{color:var(--gold-light)}
+.nav-item .nav-check{
+  margin-left:auto;
+  width:18px;height:18px;
+  border-radius:50%;
+  background:var(--success);
+  display:none;
+  align-items:center;justify-content:center;
+  font-size:0.65rem;
+  color:white;
+  flex-shrink:0;
+}
+.nav-item.completed .nav-check{display:flex}
+
+.sidebar-footer{
+  padding:16px 24px;
+  border-top:1px solid rgba(255,255,255,0.08);
+  font-size:0.7rem;
+  color:rgba(255,255,255,0.25);
+  line-height:1.5;
+}
+.sidebar-footer a{color:rgba(255,255,255,0.35);text-decoration:none}
+.sidebar-footer a:hover{color:var(--gold-light)}
+
+/* ── MAIN ── */
+.main{
+  margin-left:var(--sidebar-w);
+  flex:1;
+  display:flex;
+  flex-direction:column;
+  min-height:100vh;
+}
+
+/* ── TOP BAR ── */
+.topbar{
+  background:var(--white);
+  border-bottom:1px solid var(--border);
+  padding:0 36px;
+  height:60px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  position:sticky;top:0;z-index:50;
+  box-shadow:0 1px 8px rgba(15,34,64,0.06);
+}
+.topbar-left{
+  display:flex;align-items:center;gap:16px;
+}
+.section-breadcrumb{
+  font-size:0.8rem;
+  color:var(--text-muted);
+}
+.section-title-bar{
+  font-family:'Playfair Display',serif;
+  font-size:1.05rem;
+  color:var(--navy);
+}
+.topbar-right{
+  display:flex;align-items:center;gap:10px;
+}
+.verified-badge{
+  display:flex;align-items:center;gap:6px;
+  font-size:0.72rem;
+  color:var(--text-muted);
+  background:var(--cream);
+  border:1px solid var(--border);
+  padding:4px 10px;
+  border-radius:999px;
+}
+.verified-badge .dot{
+  width:6px;height:6px;border-radius:50%;
+  background:var(--success);
+}
+
+/* ── PROGRESS BAR ── */
+.progress-bar-wrap{
+  background:var(--white);
+  border-bottom:1px solid var(--border);
+  padding:12px 36px;
+  display:flex;
+  align-items:center;
+  gap:16px;
+}
+.progress-steps{
+  display:flex;gap:6px;flex:1;
+}
+.progress-step{
+  flex:1;height:4px;border-radius:999px;
+  background:var(--cream-dark);
+  transition:background .3s;
+}
+.progress-step.done{background:var(--gold)}
+.progress-step.active{background:var(--navy-light)}
+.progress-label{
+  font-size:0.75rem;
+  color:var(--text-muted);
+  white-space:nowrap;
+}
+.progress-pct{
+  font-size:0.75rem;
+  font-weight:600;
+  color:var(--navy);
+  min-width:36px;
+  text-align:right;
+}
+
+/* ── CONTENT WRAPPER ── */
+.content-wrap{
+  display:flex;
+  flex:1;
+  align-items:flex-start;
+  gap:0;
+}
+
+/* ── MAIN CONTENT ── */
+.content{
+  padding:32px 28px 60px 36px;
+  flex:1;
+  min-width:0;
+}
+
+.panel{display:none}
+.panel.active{display:block}
+
+/* ── RIGHT PANEL ── */
+.right-panel{
+  width:280px;
+  flex-shrink:0;
+  padding:24px 20px 24px 0;
+  position:sticky;
+  top:120px;
+  max-height:calc(100vh - 120px);
+  overflow-y:auto;
+  display:flex;
+  flex-direction:column;
+  gap:14px;
+}
+
+.rp-card{
+  background:var(--white);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  overflow:hidden;
+  box-shadow:0 2px 10px rgba(15,34,64,0.05);
+}
+.rp-card-header{
+  background:var(--navy);
+  padding:12px 14px;
+  display:flex;align-items:center;gap:8px;
+}
+.rp-card-header .rp-icon{font-size:0.95rem}
+.rp-card-header h4{
+  font-family:'Playfair Display',serif;
+  font-size:0.85rem;
+  color:var(--gold-light);
+  font-weight:600;
+}
+.rp-card-body{padding:14px}
+.rp-card-body.scrollable{
+  max-height:180px;
+  overflow-y:auto;
+  scrollbar-width:thin;
+  scrollbar-color:var(--border) transparent;
+}
+.rp-card-body.scrollable::-webkit-scrollbar{width:4px}
+.rp-card-body.scrollable::-webkit-scrollbar-track{background:transparent}
+.rp-card-body.scrollable::-webkit-scrollbar-thumb{background:var(--border);border-radius:999px}
+
+/* live summary items */
+.rp-summary-empty{
+  font-size:0.78rem;
+  color:var(--text-muted);
+  text-align:center;
+  padding:8px 0;
+  line-height:1.5;
+}
+.rp-result-item{
+  display:flex;align-items:flex-start;gap:8px;
+  padding:8px 0;
+  border-bottom:1px solid var(--cream-dark);
+  cursor:pointer;
+  transition:background .1s;
+}
+.rp-result-item:last-child{border:none;padding-bottom:0}
+.rp-result-item:hover .rp-item-label{color:var(--navy-light)}
+.rp-result-dot{
+  width:8px;height:8px;border-radius:50%;
+  flex-shrink:0;margin-top:4px;
+}
+.rp-result-dot.success{background:var(--success)}
+.rp-result-dot.warn{background:var(--gold)}
+.rp-result-dot.danger{background:#c0392b}
+.rp-item-section{
+  font-size:0.68rem;
+  color:var(--text-muted);
+  text-transform:uppercase;
+  letter-spacing:0.5px;
+  font-weight:600;
+}
+.rp-item-label{
+  font-size:0.78rem;
+  color:var(--text);
+  font-weight:500;
+  line-height:1.3;
+  margin-top:1px;
+  transition:color .1s;
+}
+
+/* tips */
+.rp-tip{
+  padding:8px 0;
+  border-bottom:1px solid var(--cream-dark);
+  font-size:0.78rem;
+  color:var(--text);
+  line-height:1.5;
+}
+.rp-tip:last-child{border:none;padding-bottom:0}
+.rp-tip .tip-label{
+  font-size:0.67rem;
+  text-transform:uppercase;
+  letter-spacing:0.6px;
+  color:var(--gold);
+  font-weight:700;
+  margin-bottom:3px;
+}
+
+/* deadline ticker */
+.rp-deadline{
+  display:flex;align-items:center;gap:10px;
+  padding:8px 0;
+  border-bottom:1px solid var(--cream-dark);
+}
+.rp-deadline:last-child{border:none;padding-bottom:0}
+.rp-deadline-dot{
+  width:8px;height:8px;border-radius:50%;flex-shrink:0;
+}
+.rp-deadline-dot.expired{background:#c0392b}
+.rp-deadline-dot.soon{background:var(--gold)}
+.rp-deadline-dot.active{background:var(--success)}
+.rp-deadline-text{font-size:0.76rem;line-height:1.35;color:var(--text)}
+.rp-deadline-text span{font-size:0.68rem;color:var(--text-muted);display:block}
+
+/* checklist */
+.rp-check-item{
+  display:flex;align-items:flex-start;gap:8px;
+  padding:6px 0;
+  border-bottom:1px solid var(--cream-dark);
+  font-size:0.77rem;
+  color:var(--text);
+  line-height:1.4;
+}
+.rp-check-item:last-child{border:none;padding-bottom:0}
+.rp-check-item .rp-chk{
+  width:16px;height:16px;
+  border-radius:4px;
+  border:1.5px solid var(--border);
+  flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;
+  font-size:0.6rem;
+  margin-top:1px;
+  transition:all .15s;
+}
+.rp-check-item.done .rp-chk{
+  background:var(--success);border-color:var(--success);color:white;
+}
+.rp-check-item.done .rp-chk::after{content:'✓'}
+
+@media(max-width:1100px){.right-panel{display:none}}
+
+/* ── CARD ── */
+.card{
+  background:var(--white);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  padding:30px;
+  margin-bottom:20px;
+  box-shadow:0 2px 12px rgba(15,34,64,0.05);
+}
+.card-header{
+  margin-bottom:20px;
+  padding-bottom:16px;
+  border-bottom:1px solid var(--cream-dark);
+}
+.card-header h2{
+  font-family:'Playfair Display',serif;
+  font-size:1.2rem;
+  color:var(--navy);
+  margin-bottom:4px;
+}
+.card-header .subtitle{
+  font-size:0.82rem;
+  color:var(--text-muted);
+  line-height:1.5;
+}
+.card-header .source-tag{
+  display:inline-flex;align-items:center;gap:5px;
+  font-size:0.68rem;
+  color:var(--slate-light);
+  background:#eef2f9;
+  border:1px solid #c8d5ec;
+  padding:2px 8px;border-radius:999px;
+  margin-top:8px;
+}
+
+/* ── QUESTIONS ── */
+.question{margin-bottom:22px}
+.question-label{
+  display:flex;align-items:flex-start;gap:8px;
+  font-weight:600;
+  font-size:0.88rem;
+  color:var(--navy);
+  margin-bottom:10px;
+  line-height:1.4;
+}
+.q-num{
+  background:var(--navy);
+  color:var(--gold-light);
+  font-size:0.68rem;
+  font-weight:700;
+  width:20px;height:20px;
+  border-radius:50%;
+  display:inline-flex;align-items:center;justify-content:center;
+  flex-shrink:0;
+  margin-top:1px;
+}
+.tooltip-trigger{
+  display:inline-flex;align-items:center;justify-content:center;
+  width:16px;height:16px;
+  border-radius:50%;
+  background:var(--cream-dark);
+  color:var(--text-muted);
+  font-size:0.65rem;
+  font-weight:700;
+  cursor:help;
+  flex-shrink:0;
+  position:relative;
+}
+.tooltip-trigger:hover .tooltip-box{display:block}
+.tooltip-box{
+  display:none;
+  position:absolute;
+  left:24px;top:-4px;
+  width:240px;
+  background:var(--navy);
+  color:rgba(255,255,255,0.88);
+  font-size:0.75rem;
+  font-weight:400;
+  padding:10px 12px;
+  border-radius:8px;
+  line-height:1.5;
+  z-index:200;
+  box-shadow:0 4px 20px rgba(0,0,0,0.2);
+}
+.tooltip-box::before{
+  content:'';
+  position:absolute;
+  left:-5px;top:8px;
+  border:5px solid transparent;
+  border-right-color:var(--navy);
+  border-left:0;
+}
+
+.radio-group,.check-group{display:flex;flex-direction:column;gap:7px}
+.radio-group label,.check-group label{
+  display:flex;align-items:flex-start;gap:10px;
+  font-size:0.86rem;
+  font-weight:400;
+  cursor:pointer;
+  padding:11px 14px;
+  border:1.5px solid var(--border);
+  border-radius:8px;
+  transition:border-color .12s,background .12s,box-shadow .12s;
+  line-height:1.4;
+  color:var(--text);
+}
+.radio-group label:hover,.check-group label:hover{
+  border-color:var(--slate-light);
+  background:#f4f7fc;
+}
+.radio-group label:has(input:checked),
+.check-group label:has(input:checked){
+  border-color:var(--navy-light);
+  background:#eef3fb;
+  box-shadow:0 0 0 1px var(--navy-light);
+}
+.radio-group input,.check-group input{
+  accent-color:var(--navy);
+  width:16px;height:16px;
+  flex-shrink:0;
+  margin-top:1px;
+}
+
+/* ── SAVINGS CALLOUT ── */
+.savings-callout{
+  display:flex;align-items:center;gap:14px;
+  background:linear-gradient(135deg,var(--navy) 0%,var(--navy-light) 100%);
+  border-radius:10px;
+  padding:16px 20px;
+  margin-bottom:20px;
+  color:white;
+}
+.savings-callout .sc-icon{font-size:1.6rem}
+.savings-callout .sc-text .sc-label{
+  font-size:0.7rem;
+  text-transform:uppercase;
+  letter-spacing:0.8px;
+  color:var(--gold-light);
+  font-weight:600;
+}
+.savings-callout .sc-text .sc-amount{
+  font-family:'Playfair Display',serif;
+  font-size:1.4rem;
+  color:white;
+  line-height:1.2;
+}
+.savings-callout .sc-text .sc-desc{
+  font-size:0.75rem;
+  color:rgba(255,255,255,0.65);
+  margin-top:2px;
+}
+
+/* ── RESULT ── */
+.result{
+  margin-top:24px;
+  border-radius:10px;
+  overflow:hidden;
+  display:none;
+  box-shadow:0 4px 20px rgba(15,34,64,0.1);
+}
+.result.show{display:block}
+.result-header{
+  padding:16px 20px;
+  display:flex;align-items:center;gap:12px;
+}
+.result.success .result-header{background:var(--success);color:white}
+.result.warn    .result-header{background:#b87c00;color:white}
+.result.danger  .result-header{background:#a01818;color:white}
+.result-header h3{font-family:'Playfair Display',serif;font-size:1rem;font-weight:600}
+.result-header .result-icon{font-size:1.2rem}
+.result-body{
+  padding:18px 20px;
+  background:white;
+  border:1px solid var(--border);
+  border-top:none;
+  border-radius:0 0 10px 10px;
+}
+.result-body ul{padding-left:16px}
+.result-body li{
+  font-size:0.86rem;
+  line-height:1.65;
+  color:var(--text);
+  margin-bottom:6px;
+}
+.result-body .result-extra{
+  margin-top:12px;
+  padding-top:12px;
+  border-top:1px solid var(--cream-dark);
+  font-size:0.82rem;
+  color:var(--text-muted);
+  line-height:1.6;
+}
+
+/* ── SUMMARY PANEL ── */
+.summary-panel{
+  background:var(--cream);
+  border:1px solid var(--border);
+  border-radius:10px;
+  padding:20px;
+  margin-top:20px;
+  display:none;
+}
+.summary-panel.show{display:block}
+.summary-panel h4{
+  font-family:'Playfair Display',serif;
+  font-size:0.95rem;
+  color:var(--navy);
+  margin-bottom:12px;
+  display:flex;align-items:center;gap:8px;
+}
+.summary-row{
+  display:flex;
+  font-size:0.8rem;
+  padding:7px 0;
+  border-bottom:1px solid var(--cream-dark);
+  gap:12px;
+}
+.summary-row:last-child{border:none}
+.summary-row .sr-q{color:var(--text-muted);flex:1}
+.summary-row .sr-a{color:var(--navy);font-weight:600;text-align:right;flex:1}
+.summary-actions{
+  display:flex;gap:8px;margin-top:14px;flex-wrap:wrap;
+}
+
+/* ── BUTTONS ── */
+.btn{
+  display:inline-flex;align-items:center;gap:7px;
+  padding:10px 22px;
+  border:none;border-radius:7px;
+  font-family:'DM Sans',sans-serif;
+  font-size:0.86rem;
+  font-weight:600;
+  cursor:pointer;
+  transition:all .15s;
+  text-decoration:none;
+}
+.btn-primary{
+  background:var(--navy);
+  color:white;
+}
+.btn-primary:hover{background:var(--navy-light);box-shadow:0 4px 16px rgba(15,34,64,0.25)}
+.btn-gold{
+  background:var(--gold);
+  color:var(--navy);
+}
+.btn-gold:hover{background:var(--gold-light)}
+.btn-outline{
+  background:transparent;
+  border:1.5px solid var(--border);
+  color:var(--text-muted);
+}
+.btn-outline:hover{border-color:var(--navy);color:var(--navy);background:var(--cream)}
+.btn-sm{padding:7px 14px;font-size:0.78rem}
+
+/* ── SECTION ACTIONS ── */
+.section-actions{
+  display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;
+}
+
+/* ── INFO BOX ── */
+.info-box{
+  background:var(--cream);
+  border-left:3px solid var(--gold);
+  border-radius:0 8px 8px 0;
+  padding:14px 16px;
+  font-size:0.82rem;
+  color:var(--text-muted);
+  line-height:1.6;
+  margin-top:14px;
+}
+.info-box strong{color:var(--navy)}
+
+/* ── TABLE ── */
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:0.82rem}
+thead tr{background:var(--navy)}
+thead th{
+  padding:10px 12px;
+  text-align:left;
+  color:rgba(255,255,255,0.8);
+  font-weight:600;
+  font-size:0.75rem;
+  text-transform:uppercase;
+  letter-spacing:0.5px;
+}
+tbody tr{border-bottom:1px solid var(--cream-dark)}
+tbody tr:hover{background:var(--cream)}
+tbody td{padding:10px 12px;color:var(--text);vertical-align:top}
+tbody td:first-child{font-weight:600}
+
+.tag{
+  display:inline-block;
+  padding:2px 8px;
+  border-radius:999px;
+  font-size:0.68rem;
+  font-weight:700;
+}
+.tag-red{background:#fee2e2;color:#991b1b}
+.tag-green{background:#dcfce7;color:#166534}
+.tag-yellow{background:#fef3c7;color:#854d0e}
+.tag-blue{background:#dbeafe;color:#1e40af}
+
+/* ── BUSINESS MODE BANNER ── */
+.biz-mode-banner{
+  display:flex;align-items:center;gap:14px;
+  background:linear-gradient(135deg,#1a3560,#2e4a7a);
+  border-radius:10px;
+  padding:14px 20px;
+  margin-bottom:20px;
+  color:white;
+  font-size:0.84rem;
+}
+.biz-mode-banner .biz-icon{font-size:1.4rem}
+.biz-mode-banner strong{color:var(--gold-light)}
+.toggle-biz{
+  margin-left:auto;
+  background:rgba(255,255,255,0.15);
+  border:1px solid rgba(255,255,255,0.25);
+  color:white;
+  padding:5px 14px;
+  border-radius:999px;
+  font-size:0.75rem;
+  font-weight:600;
+  cursor:pointer;
+  white-space:nowrap;
+  transition:background .15s;
+}
+.toggle-biz:hover{background:rgba(255,255,255,0.25)}
+
+/* ── BIZ QUESTIONS ── */
+.biz-questions{
+  display:none;
+  border-left:3px solid var(--gold);
+  padding-left:16px;
+  margin-top:4px;
+}
+.biz-questions.show{display:block}
+
+/* ── SHARE CARD ── */
+.share-card{
+  background:linear-gradient(135deg,var(--navy) 0%,var(--navy-mid) 60%,var(--slate) 100%);
+  border-radius:12px;
+  padding:24px;
+  color:white;
+  margin-top:20px;
+  display:none;
+  position:relative;
+  overflow:hidden;
+}
+.share-card.show{display:block}
+.share-card::after{
+  content:'TC';
+  position:absolute;
+  right:-10px;bottom:-20px;
+  font-family:'Playfair Display',serif;
+  font-size:8rem;
+  font-weight:700;
+  color:rgba(255,255,255,0.04);
+  letter-spacing:-4px;
+}
+.share-card-label{
+  font-size:0.65rem;
+  text-transform:uppercase;
+  letter-spacing:1.2px;
+  color:var(--gold-light);
+  margin-bottom:8px;
+  font-weight:600;
+}
+.share-card-title{
+  font-family:'Playfair Display',serif;
+  font-size:1.3rem;
+  margin-bottom:4px;
+}
+.share-card-sub{
+  font-size:0.78rem;
+  color:rgba(255,255,255,0.6);
+  margin-bottom:16px;
+}
+.share-card-rec{
+  background:rgba(255,255,255,0.1);
+  border:1px solid rgba(255,255,255,0.15);
+  border-radius:8px;
+  padding:12px 16px;
+  font-size:0.84rem;
+  margin-bottom:16px;
+  line-height:1.5;
+}
+.share-card-meta{
+  font-size:0.68rem;
+  color:rgba(255,255,255,0.35);
+  display:flex;align-items:center;justify-content:space-between;
+}
+.share-card-meta .sc-brand{
+  color:var(--gold-light);
+  font-weight:600;
+  font-family:'Playfair Display',serif;
+}
+.share-actions{
+  display:flex;gap:8px;margin-top:14px;flex-wrap:wrap;
+}
+.btn-white{
+  background:white;
+  color:var(--navy);
+  border:none;
+}
+.btn-white:hover{background:var(--cream)}
+.btn-ghost{
+  background:rgba(255,255,255,0.12);
+  color:white;
+  border:1px solid rgba(255,255,255,0.2);
+}
+.btn-ghost:hover{background:rgba(255,255,255,0.2)}
+
+/* ── MODAL ── */
+.modal-overlay{
+  display:none;
+  position:fixed;inset:0;
+  background:rgba(15,34,64,0.6);
+  z-index:500;
+  align-items:center;justify-content:center;
+  backdrop-filter:blur(4px);
+}
+.modal-overlay.show{display:flex}
+.modal{
+  background:white;
+  border-radius:12px;
+  padding:30px;
+  max-width:520px;width:90%;
+  box-shadow:0 20px 60px rgba(0,0,0,0.3);
+  position:relative;
+}
+.modal h3{
+  font-family:'Playfair Display',serif;
+  font-size:1.2rem;
+  color:var(--navy);
+  margin-bottom:6px;
+}
+.modal .modal-sub{
+  font-size:0.82rem;
+  color:var(--text-muted);
+  margin-bottom:20px;
+}
+.modal label{
+  display:block;
+  font-size:0.82rem;
+  font-weight:600;
+  color:var(--navy);
+  margin-bottom:6px;
+}
+.modal input,.modal textarea{
+  width:100%;
+  padding:10px 12px;
+  border:1.5px solid var(--border);
+  border-radius:8px;
+  font-family:'DM Sans',sans-serif;
+  font-size:0.86rem;
+  color:var(--text);
+  margin-bottom:14px;
+  outline:none;
+  transition:border-color .12s;
+}
+.modal input:focus,.modal textarea:focus{border-color:var(--navy)}
+.modal textarea{height:120px;resize:vertical}
+.modal-close{
+  position:absolute;top:16px;right:16px;
+  background:none;border:none;
+  font-size:1.2rem;cursor:pointer;
+  color:var(--text-muted);
+}
+.modal-close:hover{color:var(--navy)}
+.modal-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}
+
+/* ── LAST VERIFIED ── */
+.last-verified{
+  display:inline-flex;align-items:center;gap:5px;
+  font-size:0.68rem;
+  color:var(--text-muted);
+  background:var(--cream);
+  border:1px solid var(--border);
+  padding:3px 8px;border-radius:999px;
+  margin-left:8px;
+}
+
+/* ── TOAST ── */
+.toast{
+  position:fixed;bottom:24px;right:24px;
+  background:var(--navy);
+  color:white;
+  padding:12px 20px;
+  border-radius:8px;
+  font-size:0.84rem;
+  z-index:1000;
+  transform:translateY(80px);
+  opacity:0;
+  transition:all .3s;
+  box-shadow:0 4px 20px rgba(0,0,0,0.2);
+}
+.toast.show{transform:translateY(0);opacity:1}
+
+/* ── DIVIDER ── */
+.divider{height:1px;background:var(--cream-dark);margin:16px 0}
+
+/* ── CONCEPT CARDS ── */
+:root{--concept:#5b21b6;--concept-light:#7c3aed;--concept-bg:#f5f3ff;--concept-border:#ddd6fe}
+.concepts-bar{
+  background:var(--concept-bg);
+  border:1px solid var(--concept-border);
+  border-radius:10px;
+  margin-bottom:20px;
+  overflow:hidden;
+}
+.concepts-bar summary{
+  display:flex;align-items:center;gap:8px;
+  padding:12px 18px;
+  cursor:pointer;
+  font-size:0.82rem;font-weight:700;
+  color:var(--concept);
+  list-style:none;user-select:none;
+}
+.concepts-bar summary::-webkit-details-marker{display:none}
+.concepts-bar summary::before{content:'▶';font-size:0.6rem;transition:transform .15s}
+.concepts-bar[open] summary::before{transform:rotate(90deg)}
+.concepts-bar .bar-title{flex:1}
+.concepts-bar .bar-badges{display:flex;gap:6px;flex-wrap:wrap}
+.bar-badge{
+  padding:2px 9px;border-radius:999px;
+  font-size:0.67rem;font-weight:700;
+  background:var(--concept);color:#fff;
+}
+.concepts-table-wrap{padding:0 18px 14px;overflow-x:auto}
+.concepts-table{width:100%;border-collapse:collapse;font-size:0.8rem}
+.concepts-table th{
+  padding:8px 12px;text-align:left;
+  background:#ede9fe;color:var(--concept);
+  font-weight:700;border-bottom:2px solid var(--concept-border);
+}
+.concepts-table td{
+  padding:8px 12px;border-bottom:1px solid var(--concept-border);
+  vertical-align:top;line-height:1.5;
+}
+.concepts-table tr:last-child td{border-bottom:none}
+.concepts-table td:first-child{font-weight:600;white-space:nowrap}
+.concepts-table td:nth-child(2){color:var(--concept);font-weight:600}
+
+.concept-card{
+  background:var(--white);
+  border:1px solid var(--concept-border);
+  border-radius:var(--radius);
+  padding:30px;
+  margin-bottom:20px;
+  box-shadow:0 2px 12px rgba(91,33,182,0.07);
+}
+.concept-card .cc-header{
+  margin-bottom:20px;
+  padding-bottom:16px;
+  border-bottom:1px solid var(--concept-border);
+}
+.concept-card .cc-header h2{
+  font-family:'Playfair Display',serif;
+  font-size:1.15rem;color:var(--concept);margin-bottom:4px;
+}
+.concept-card .cc-header .subtitle{font-size:0.82rem;color:var(--text-muted);line-height:1.5}
+.concept-box{
+  background:var(--concept-bg);
+  border:1px solid var(--concept-border);
+  border-radius:8px;
+  padding:14px 16px;
+  font-size:0.82rem;color:var(--text);
+  line-height:1.6;margin-bottom:10px;
+}
+.concept-box:last-child{margin-bottom:0}
+.concept-box strong{color:var(--concept)}
+.concept-label{
+  display:inline-block;
+  padding:1px 9px;border-radius:999px;
+  font-size:0.67rem;font-weight:700;
+  background:var(--concept);color:#fff;
+  margin-bottom:6px;
+}
+.concept-takeaway{
+  margin-top:10px;padding:10px 14px;
+  background:#ede9fe;
+  border-left:4px solid var(--concept);
+  border-radius:0 6px 6px 0;
+  font-size:0.8rem;font-weight:600;color:var(--concept);
+}
+
+/* ── CHANGELOG ── */
+.changelog-entry{margin-bottom:28px}
+.changelog-entry+.changelog-entry{border-top:1px solid var(--cream-dark);padding-top:24px}
+.changelog-version{
+  display:flex;align-items:baseline;gap:12px;margin-bottom:10px;
+}
+.changelog-v{font-size:1rem;font-weight:700;color:var(--navy)}
+.changelog-date{font-size:0.8rem;color:var(--text-muted)}
+.changelog-section{font-size:0.84rem;font-weight:600;color:var(--text);margin:10px 0 6px}
+.changelog-list{
+  font-size:0.83rem;line-height:1.7;
+  color:var(--text);padding-left:20px;margin-bottom:10px;
+}
+
+/* ── DISCLAIMER ── */
+.disclaimer{
+  font-size:0.72rem;
+  color:var(--text-muted);
+  line-height:1.6;
+  padding:16px 20px;
+  background:var(--cream);
+  border-top:1px solid var(--border);
+  text-align:center;
+}
+.disclaimer a{color:var(--slate-light)}
+
+/* ── MOBILE ── */
+@media(max-width:768px){
+  .sidebar{display:none}
+  .main{margin-left:0}
+  .content{padding:20px 16px 40px}
+  .topbar{padding:0 16px}
+  .progress-bar-wrap{padding:10px 16px}
+}
+
+/* ── ANIMATIONS ── */
+@keyframes fadeInUp{
+  from{opacity:0;transform:translateY(16px)}
+  to{opacity:1;transform:translateY(0)}
+}
+.panel.active{animation:fadeInUp .25s ease}
+</style>
+</head>
+<body>
+
+<div class="app">
+
+<!-- ════════ SIDEBAR ════════ -->
+<aside class="sidebar">
+  <div class="sidebar-brand">
+    <div class="wordmark">TaxClear</div>
+    <div class="tagline">Professional Tax Assistant</div>
+  </div>
+
+  <nav class="sidebar-nav">
+    <div class="nav-section-label">Sections</div>
+
+    <div class="nav-item active" onclick="switchPanel('prep',this)" id="nav-prep">
+      <div class="nav-icon">📋</div>
+      <div class="nav-label">How Should I File?</div>
+      <div class="nav-check">✓</div>
+    </div>
+    <div class="nav-item" onclick="switchPanel('status',this)" id="nav-status">
+      <div class="nav-icon">👥</div>
+      <div class="nav-label">Joint vs. Separate</div>
+      <div class="nav-check">✓</div>
+    </div>
+    <div class="nav-item" onclick="switchPanel('purchase',this)" id="nav-purchase">
+      <div class="nav-icon">🏷️</div>
+      <div class="nav-label">Purchase &amp; Tax Credits</div>
+      <div class="nav-check">✓</div>
+    </div>
+    <div class="nav-item" onclick="switchPanel('credits',this)" id="nav-credits">
+      <div class="nav-icon">🎓</div>
+      <div class="nav-label">Education &amp; Child Credits</div>
+      <div class="nav-check">✓</div>
+    </div>
+
+    <div class="nav-section-label" style="margin-top:8px">Resources</div>
+    <div class="nav-item" onclick="switchPanel('reference',this)" id="nav-reference">
+      <div class="nav-icon">📊</div>
+      <div class="nav-label">Quick Reference Tables</div>
+      <div class="nav-check">✓</div>
+    </div>
+    <div class="nav-item" onclick="switchPanel('changelog',this)" id="nav-changelog">
+      <div class="nav-icon">📝</div>
+      <div class="nav-label">Changelog</div>
+      <div class="nav-check">✓</div>
+    </div>
+  </nav>
+
+  <div class="sidebar-footer">
+    Guidance only — not tax advice.<br>
+    Verify all figures at <a href="https://urldefense.com/v3/__https://www.irs.gov__;!!KGKeukY!wOA1RUoBpN1aElvlHPCIEoOn4ZtdVqq1bRe1caf4VAaCZ86-iy_pJkwCBtHkxILOMwHaPK7sY9NkAegeazTAQ10$" target="_blank">IRS.gov</a><br><br>
+    Last content review: <strong style="color:rgba(255,255,255,0.4)">April 2026</strong>
+  </div>
+</aside>
+
+<!-- ════════ MAIN ════════ -->
+<div class="main">
+
+  <!-- Top bar -->
+  <div class="topbar">
+    <div class="topbar-left">
+      <div>
+        <div class="section-breadcrumb">TaxClear</div>
+        <div class="section-title-bar" id="topbar-title">How Should I File?</div>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <div class="verified-badge">
+        <div class="dot"></div>
+        Content verified April 2026
+      </div>
+      <button class="btn btn-outline btn-sm" onclick="openAccountantModal()">✉ Send to Accountant</button>
+    </div>
+  </div>
+
+  <!-- Progress bar -->
+  <div class="progress-bar-wrap">
+    <div class="progress-steps" id="progress-steps"></div>
+    <div class="progress-label" id="progress-label">Step 1 of 7</div>
+    <div class="progress-pct" id="progress-pct">0%</div>
+  </div>
+
+  <!-- Content + Right Panel -->
+  <div class="content-wrap">
+  <div class="content">
+
+    <!-- ══════ PANEL: HOW TO FILE ══════ -->
+    <div class="panel active" id="panel-prep">
+
+      <!-- Financial Concepts Bar -->
+      <details class="concepts-bar">
+        <summary>
+          <span class="bar-title">Financial Concepts in This Tool</span>
+          <span class="bar-badges">
+            <span class="bar-badge">Information Asymmetry</span>
+            <span class="bar-badge">Marginal Utility</span>
+            <span class="bar-badge">NPV &amp; Opportunity Cost</span>
+          </span>
+        </summary>
+        <div class="concepts-table-wrap">
+          <table class="concepts-table">
+            <thead><tr><th>Section</th><th>Core Concept</th><th>Key Takeaway</th></tr></thead>
+            <tbody>
+              <tr><td>Professional vs. Software</td><td>Information Asymmetry</td><td>Pay for expertise when the cost of "not knowing" exceeds the fee.</td></tr>
+              <tr><td>Joint vs. Separate</td><td>Marginal Utility</td><td>Minimize the household's weighted average tax rate — treat the filing unit as a two-asset portfolio.</td></tr>
+              <tr><td>Purchase Timing</td><td>NPV &amp; Opportunity Cost</td><td>A credit is a future cash inflow — time it to maximize its real-dollar present value.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </details>
+
+      <div class="savings-callout" id="prep-savings" style="display:none">
+        <div class="sc-icon">💰</div>
+        <div class="sc-text">
+          <div class="sc-label">Potential Savings Identified</div>
+          <div class="sc-amount" id="prep-savings-amt">$0</div>
+          <div class="sc-desc" id="prep-savings-desc">Based on your answers</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2>Find Your Best Tax Filing Method</h2>
+          <div class="subtitle">Answer these questions to see whether free software, paid software, or a tax professional fits your situation best.</div>
+          <div class="source-tag">🔗 Sources: IRS.gov Free File · VITA · TCE Programs</div>
+        </div>
+
+        <!-- Business mode toggle -->
+        <div class="biz-mode-banner">
+          <div class="biz-icon">🏢</div>
+          <div><strong>Business Owner Mode</strong> — Enable for Schedule C, home office &amp; Section 179 questions</div>
+          <button class="toggle-biz" onclick="toggleBizMode()" id="biz-toggle">Enable</button>
+        </div>
+
+        <!-- Marriage routing -->
+        <div class="question">
+          <div class="question-label"><span class="q-num">0</span>Are you married?<span class="tooltip-trigger">?<div class="tooltip-box">Affects how income thresholds are assessed and which credits apply. Married filers should note that free file income limits apply to combined household AGI.</div></span></div>
+          <div class="radio-group">
+            <label><input type="radio" name="married_status" value="yes" onchange="updateMarriageContext('yes');updateProgress()"> Yes — married</label>
+            <label><input type="radio" name="married_status" value="no" onchange="updateMarriageContext('no');updateProgress()"> No — single, head of household, or divorced</label>
+          </div>
+          <div id="married-hint" style="display:none;margin-top:10px;padding:10px 14px;background:#eef3fb;border-left:4px solid var(--navy-light);border-radius:6px;font-size:0.82rem;color:var(--text);">
+            After this tab, visit <strong>Joint vs. Separate</strong> — filing status significantly affects your standard deduction, credits, and IRA deductibility.
+          </div>
+        </div>
+
+        <div class="question">
+          <div class="question-label">
+            <span class="q-num">1</span>
+            Approximate gross household income?
+            <span class="tooltip-trigger">?<div class="tooltip-box">This affects which free filing programs you qualify for. IRS Free File Guided Tax requires AGI ≤ $89,000. VITA is available for incomes ≤ $69,000.</div></span>
+          </div>
+          <div id="agi-context-note" style="display:none;margin-bottom:10px;padding:8px 12px;background:var(--cream);border:1px solid var(--border);border-radius:6px;font-size:0.79rem;color:var(--text-muted)"></div>
+          <div class="radio-group">
+            <label><input type="radio" name="income" value="vita" onchange="updateProgress()"> Under $69,000 — qualifies for VITA free in-person assistance</label>
+            <label><input type="radio" name="income" value="low" onchange="updateProgress()"> $69,000 – $89,000 — qualifies for IRS Free File Guided Tax</label>
+            <label><input type="radio" name="income" value="mid" onchange="updateProgress()"> $89,000 – $200,000</label>
+            <label><input type="radio" name="income" value="high" onchange="updateProgress()"> Over $200,000</label>
+          </div>
+        </div>
+
+        <div class="question">
+          <div class="question-label"><span class="q-num">2</span>Are you age 60 or older?<span class="tooltip-trigger">?<div class="tooltip-box">The Tax Counseling for the Elderly (TCE) program offers free tax help specializing in pensions and retirement income for taxpayers 60 and older.</div></span></div>
+          <div class="radio-group">
+            <label><input type="radio" name="age60" value="yes" onchange="updateProgress()"> Yes</label>
+            <label><input type="radio" name="age60" value="no" onchange="updateProgress()"> No</label>
+          </div>
+        </div>
+
+        <div class="question">
+          <div class="question-label"><span class="q-num">3</span>Primary income source? <em style="font-weight:300;font-size:0.8rem">(select the most complex)</em></div>
+          <div class="radio-group">
+            <label><input type="radio" name="income_type" value="w2" onchange="updateProgress()"> W-2 wages only (single employer)</label>
+            <label><input type="radio" name="income_type" value="multi_w2" onchange="updateProgress()"> Multiple W-2s or unemployment income</label>
+            <label><input type="radio" name="income_type" value="investments" onchange="updateProgress()"> Investments / dividends / capital gains / crypto</label>
+            <label><input type="radio" name="income_type" value="self_employed" onchange="updateProgress()"> Self-employment, freelance, or gig income (1099)</label>
+            <label><input type="radio" name="income_type" value="rental" onchange="updateProgress()"> Rental property income</label>
+            <label><input type="radio" name="income_type" value="business" onchange="updateProgress()"> S-Corp, partnership, or business owner (K-1s)</label>
+          </div>
+        </div>
+
+        <!-- Business owner additional questions -->
+        <div class="biz-questions" id="biz-questions">
+          <div class="question">
+            <div class="question-label"><span class="q-num">↳</span>Do you use part of your home exclusively for business?<span class="tooltip-trigger">?<div class="tooltip-box">The home office deduction (Form 8829) allows you to deduct a portion of home expenses if a dedicated space is used regularly and exclusively for business.</div></span></div>
+            <div class="radio-group">
+              <label><input type="radio" name="home_office" value="yes" onchange="updateProgress()"> Yes — dedicated home office space</label>
+              <label><input type="radio" name="home_office" value="no" onchange="updateProgress()"> No</label>
+            </div>
+          </div>
+          <div class="question">
+            <div class="question-label"><span class="q-num">↳</span>Did you purchase business equipment or vehicles this year?<span class="tooltip-trigger">?<div class="tooltip-box">Section 179 lets you deduct the full cost of qualifying business equipment in the year of purchase instead of depreciating it over time — potentially saving thousands.</div></span></div>
+            <div class="radio-group">
+              <label><input type="radio" name="sec179" value="yes" onchange="updateProgress()"> Yes — may qualify for Section 179 deduction</label>
+              <label><input type="radio" name="sec179" value="no" onchange="updateProgress()"> No</label>
+            </div>
+          </div>
+          <div class="question">
+            <div class="question-label"><span class="q-num">↳</span>Do you have employees or run payroll?</div>
+            <div class="radio-group">
+              <label><input type="radio" name="payroll" value="yes" onchange="updateProgress()"> Yes</label>
+              <label><input type="radio" name="payroll" value="no" onchange="updateProgress()"> No — sole proprietor or no employees</label>
+            </div>
+          </div>
+        </div>
+
+        <div class="question">
+          <div class="question-label"><span class="q-num">4</span>Life events this tax year? <em style="font-weight:300;font-size:0.8rem">(check all that apply)</em></div>
+          <div class="check-group" id="life-events">
+            <label><input type="checkbox" value="married" onchange="updateProgress()"> Got married or divorced</label>
+            <label><input type="checkbox" value="baby" onchange="updateProgress()"> Had or adopted a child</label>
+            <label><input type="checkbox" value="home" onchange="updateProgress()"> Bought or sold a home</label>
+            <label><input type="checkbox" value="inheritance" onchange="updateProgress()"> Received an inheritance or large gift</label>
+            <label><input type="checkbox" value="foreign" onchange="updateProgress()"> Have foreign income or foreign bank accounts</label>
+            <label><input type="checkbox" value="pslf" onchange="updateProgress()"> Pursuing Public Service Loan Forgiveness (PSLF)</label>
+            <label><input type="checkbox" value="medical" onchange="updateProgress()"> Large medical expenses or HSA/FSA activity</label>
+            <label><input type="checkbox" value="children" onchange="updateProgress()"> Have qualifying children under age 17</label>
+            <label><input type="checkbox" value="college" onchange="updateProgress()"> Paid college tuition for yourself or a dependent</label>
+            <label><input type="checkbox" value="nothing" onchange="updateProgress()"> None of the above</label>
+          </div>
+        </div>
+
+        <div class="question">
+          <div class="question-label"><span class="q-num">5</span>Plan to itemize deductions?<span class="tooltip-trigger">?<div class="tooltip-box">Itemizing makes sense when your deductible expenses (mortgage interest, state taxes, charitable gifts, etc.) exceed the standard deduction: $29,200 joint / $14,600 single for 2024.</div></span></div>
+          <div class="radio-group">
+            <label><input type="radio" name="itemize" value="no" onchange="updateProgress()"> No — taking the standard deduction</label>
+            <label><input type="radio" name="itemize" value="maybe" onchange="updateProgress()"> Not sure</label>
+            <label><input type="radio" name="itemize" value="yes" onchange="updateProgress()"> Yes — significant deductions to itemize</label>
+          </div>
+        </div>
+
+        <div class="question">
+          <div class="question-label"><span class="q-num">6</span>Comfort with tax software?</div>
+          <div class="radio-group">
+            <label><input type="radio" name="comfort" value="confident" onchange="updateProgress()"> Confident — I've done my own taxes for years</label>
+            <label><input type="radio" name="comfort" value="okay" onchange="updateProgress()"> Okay — I can follow step-by-step guidance</label>
+            <label><input type="radio" name="comfort" value="unsure" onchange="updateProgress()"> Unsure — I worry I'll miss deductions or make errors</label>
+            <label><input type="radio" name="comfort" value="delegate" onchange="updateProgress()"> I'd rather not deal with it at all</label>
+          </div>
+        </div>
+
+        <div class="question">
+          <div class="question-label"><span class="q-num">7</span>Audit concern or prior IRS notice?<span class="tooltip-trigger">?<div class="tooltip-box">If you've received an IRS notice or letter, a tax professional (CPA or EA) can respond on your behalf and represents you if an audit occurs.</div></span></div>
+          <div class="radio-group">
+            <label><input type="radio" name="audit" value="no" onchange="updateProgress()"> No</label>
+            <label><input type="radio" name="audit" value="maybe" onchange="updateProgress()"> Somewhat concerned</label>
+            <label><input type="radio" name="audit" value="yes" onchange="updateProgress()"> Yes — I've had a notice or expect scrutiny</label>
+          </div>
+        </div>
+
+        <div class="section-actions">
+          <button class="btn btn-primary" onclick="calcPrep()">▶ Get My Recommendation</button>
+          <button class="btn btn-outline" onclick="resetPrep()">↺ Reset</button>
+        </div>
+
+        <div class="result" id="prep-result"></div>
+
+        <div class="summary-panel" id="prep-summary">
+          <h4>📄 Your Answers Summary</h4>
+          <div id="prep-summary-rows"></div>
+          <div class="summary-actions">
+            <button class="btn btn-gold btn-sm" onclick="openAccountantModal()">✉ Send to My Accountant</button>
+            <button class="btn btn-outline btn-sm" onclick="copyResult('prep')">⧉ Copy Summary</button>
+          </div>
+        </div>
+
+        <div class="share-card" id="prep-share">
+          <div class="share-card-label">TaxClear — My Filing Method Result</div>
+          <div class="share-card-title" id="prep-share-title"></div>
+          <div class="share-card-sub">Based on my answers in TaxClear</div>
+          <div class="share-card-rec" id="prep-share-rec"></div>
+          <div class="share-card-meta">
+            <span>Generated April 2026 · Not tax advice</span>
+            <span class="sc-brand">TaxClear</span>
+          </div>
+          <div class="share-actions">
+            <button class="btn btn-white btn-sm" onclick="copyShareCard('prep')">⧉ Copy Card</button>
+            <button class="btn btn-ghost btn-sm" onclick="openAccountantModal()">✉ Email to Accountant</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Economics of Choosing a Tax Professional -->
+      <div class="concept-card">
+        <div class="cc-header">
+          <h2>The Economics of Choosing a Tax Professional</h2>
+          <div class="subtitle">Why the professional vs. software decision is a finance problem, not just a preference.</div>
+        </div>
+        <div class="concept-box">
+          <div class="concept-label">Information Asymmetry</div>
+          <strong>The core problem:</strong> You know your financial life; a CPA knows the tax code. The gap between what you know and what the IRS can discover is <em>information asymmetry</em> — the main thing a professional is paid to close. The question isn't "can I fill out the forms?" — it's "do I know everything I'm entitled to, and everything that could go wrong?"
+          <div class="concept-takeaway">Key takeaway: Pay for expertise when the expected cost of "not knowing" — missed deductions, penalties, audit exposure — exceeds the professional's fee.</div>
+        </div>
+        <div class="concept-box">
+          <div class="concept-label">Principal–Agent Problem</div>
+          <strong>You are the principal; the tax pro is your agent.</strong> Agents act on your behalf but have their own incentives. A CPA earns roughly the same fee whether they find $500 or $5,000 in deductions. This isn't a reason to avoid professionals — it's a reason to be an informed client. Ask: "What deductions are common for someone in my situation?" and "Are there aggressive-but-defensible positions I should know about?"
+        </div>
+        <div class="concept-box">
+          <div class="concept-label">Adverse Selection</div>
+          <strong>The market self-sorts:</strong> Filers with complex returns (rental income, K-1s, foreign accounts, PSLF) disproportionately hire professionals. Simple filers who hire a CPA out of anxiety are often over-paying. This tool is designed to help you identify which pool you're in — so you pay for the right level of expertise.
+        </div>
+        <div class="concept-box">
+          <div class="concept-label">Agency Cost &amp; Cost-Benefit Analysis</div>
+          <strong>The fee is an agency cost</strong> — the price you pay for delegation. It's justified when: <strong>Expected benefit &gt; Agency cost.</strong> Benefits include deductions found, errors avoided, audit defense, and time saved. Think of a professional's fee as an insurance premium — a known, fixed cost that hedges against uncertain, potentially large losses. For complex returns, the expected value of coverage almost always exceeds the premium.
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════ PANEL: JOINT VS SEPARATE ══════ -->
+    <div class="panel" id="panel-status">
+      <div class="card">
+        <div class="card-header">
+          <h2>Married Filing Jointly vs. Separately</h2>
+          <div class="subtitle">Most couples benefit from filing jointly — but key exceptions exist, especially around student loans and child credits.</div>
+          <div class="source-tag">🔗 Source: IRS Publication 501 · Student Loan Planner</div>
+        </div>
+
+        <div class="question">
+          <div class="question-label"><span class="q-num">1</span>Student loan repayment plan?<span class="tooltip-trigger">?<div class="tooltip-box">PSLF forgives remaining balances after 120 payments on an IDR plan while working for a qualifying employer. Filing separately keeps your spouse's income out of your IDR calculation — often saving tens of thousands in payments.</div></span></div>
+          <div class="radio-group">
+            <label><input type="radio" name="pslf" value="yes_pslf" onchange="updateProgress()"> PSLF — working at government or qualifying nonprofit</label>
+            <label><input type="radio" name="pslf" value="yes_idr" onchange="updateProgress()"> Income-driven repayment only (not PSLF)</label>
+            <label><input type="radio" name="pslf" value="no" onchange="updateProgress()"> No student loans / not on IDR</label>
+          </div>
+        </div>
+
+        <div class="question">
+          <div class="question-label"><span class="q-num">2</span>Income difference between spouses?</div>
+          <div class="radio-group">
+            <label><input type="radio" name="income_gap" value="large" onchange="updateProgress()"> Large — one spouse earns 3× or more</label>
+            <label><input type="radio" name="income_gap" value="similar" onchange="updateProgress()"> Similar — within ~30–40% of each other</label>
+          </div>
+        </div>
+
+        <div class="question">
+          <div class="question-label"><span class="q-num">3</span>Large medical expenses?<span class="tooltip-trigger">?<div class="tooltip-box">Medical expenses are only deductible above 7.5% of your AGI. A lower individual AGI (from filing separately) means more expenses may cross that threshold and become deductible.</div></span></div>
+          <div class="radio-group">
+            <label><input type="radio" name="medical_big" value="yes" onchange="updateProgress()"> Yes — one spouse has very large out-of-pocket medical costs</label>
+            <label><input type="radio" name="medical_big" value="no" onchange="updateProgress()"> No</label>
+          </div>
+        </div>
+
+        <div class="question">
+          <div class="question-label"><span class="q-num">4</span>Qualifying children under age 17?<span class="tooltip-trigger">?<div class="tooltip-box">The Child Tax Credit ($2,200/child, permanently increased) is significantly limited or eliminated when filing separately. This is a major factor favoring joint filing for families.</div></span></div>
+          <div class="radio-group">
+            <label><input type="radio" name="ctc_children" value="yes" onchange="updateProgress()"> Yes</label>
+            <label><input type="radio" name="ctc_children" value="no" onchange="updateProgress()"> No</label>
+          </div>
+        </div>
+
+        <div class="question">
+          <div class="question-label"><span class="q-num">5</span>Liability concerns about spouse's taxes?<span class="tooltip-trigger">?<div class="tooltip-box">Filing separately protects you from liability for your spouse's tax errors or underpayments. Relevant if there are legal issues, business debts, or trust concerns.</div></span></div>
+          <div class="radio-group">
+            <label><input type="radio" name="liability" value="yes" onchange="updateProgress()"> Yes — want to keep tax liability separate</label>
+            <label><input type="radio" name="liability" value="no" onchange="updateProgress()"> No concerns</label>
+          </div>
+        </div>
+
+        <div class="question">
+          <div class="question-label"><span class="q-num">6</span>Currently separated or divorcing?</div>
+          <div class="radio-group">
+            <label><input type="radio" name="separation" value="yes" onchange="updateProgress()"> Yes</label>
+            <label><input type="radio" name="separation" value="no" onchange="updateProgress()"> No</label>
+          </div>
+        </div>
+
+        <div class="question">
+          <div class="question-label"><span class="q-num">7</span>Self-employment income?</div>
+          <div class="radio-group">
+            <label><input type="radio" name="selfempl" value="both" onchange="updateProgress()"> Both spouses</label>
+            <label><input type="radio" name="selfempl" value="one" onchange="updateProgress()"> One spouse only</label>
+            <label><input type="radio" name="selfempl" value="none" onchange="updateProgress()"> Neither</label>
+          </div>
+        </div>
+
+        <div class="question">
+          <div class="question-label"><span class="q-num">8</span>IRA contributions &amp; workplace retirement plans?<span class="tooltip-trigger">?<div class="tooltip-box">Filing separately when either spouse has a workplace plan (401k, 403b, pension) phases out the Traditional IRA deduction at just $0–$10,000 of income — effectively eliminating it at almost any income level.</div></span></div>
+          <div class="radio-group">
+            <label><input type="radio" name="ira" value="ira_workplace" onchange="updateProgress()"> Contributing to a Traditional IRA, and at least one spouse has a workplace plan (401k, 403b, pension)</label>
+            <label><input type="radio" name="ira" value="ira_no_workplace" onchange="updateProgress()"> Contributing to a Traditional IRA, but neither spouse has a workplace plan</label>
+            <label><input type="radio" name="ira" value="roth_only" onchange="updateProgress()"> Contributing to a Roth IRA only (no Traditional IRA deduction involved)</label>
+            <label><input type="radio" name="ira" value="none" onchange="updateProgress()"> No IRA contributions</label>
+          </div>
+        </div>
+
+        <div class="section-actions">
+          <button class="btn btn-primary" onclick="calcStatus()">▶ See My Filing Status Guidance</button>
+          <button class="btn btn-outline" onclick="resetStatus()">↺ Reset</button>
+        </div>
+
+        <div class="result" id="status-result"></div>
+
+        <div class="summary-panel" id="status-summary">
+          <h4>📄 Your Answers Summary</h4>
+          <div id="status-summary-rows"></div>
+          <div class="summary-actions">
+            <button class="btn btn-gold btn-sm" onclick="openAccountantModal()">✉ Send to My Accountant</button>
+            <button class="btn btn-outline btn-sm" onclick="copyResult('status')">⧉ Copy Summary</button>
+          </div>
+        </div>
+
+        <div class="share-card" id="status-share">
+          <div class="share-card-label">TaxClear — Filing Status Result</div>
+          <div class="share-card-title" id="status-share-title"></div>
+          <div class="share-card-sub">Based on my answers in TaxClear</div>
+          <div class="share-card-rec" id="status-share-rec"></div>
+          <div class="share-card-meta">
+            <span>Generated April 2026 · Not tax advice</span>
+            <span class="sc-brand">TaxClear</span>
+          </div>
+          <div class="share-actions">
+            <button class="btn btn-white btn-sm" onclick="copyShareCard('status')">⧉ Copy Card</button>
+            <button class="btn btn-ghost btn-sm" onclick="openAccountantModal()">✉ Email to Accountant</button>
+          </div>
+        </div>
+
+        <div class="info-box" style="margin-top:16px">
+          <strong>Child Tax Credit reminder:</strong> At $2,200 per qualifying child (permanently increased), the CTC is one of the largest credits available to families. Filing separately significantly limits or eliminates it — always model this before choosing MFS.
+          <span class="last-verified">Verified via ITEP · April 2026</span>
+        </div>
+      </div>
+
+      <!-- Standard Deduction info card -->
+      <div class="card">
+        <div class="card-header">
+          <h2>Understanding the Standard Deduction</h2>
+          <div class="subtitle">The foundation of most filing decisions — and why filing status changes it.</div>
+        </div>
+        <div class="info-box">
+          <strong>What is it?</strong> Instead of listing every deductible expense, you claim a flat dollar amount that reduces your taxable income. Most filers take the standard deduction because their actual expenses don't exceed the flat amount.<br><br>
+          <strong>2025 amounts:</strong><br>
+          &nbsp;&nbsp;• Married Filing Jointly: <strong>$30,000</strong><br>
+          &nbsp;&nbsp;• Single: <strong>$15,000</strong><br>
+          &nbsp;&nbsp;• Married Filing Separately: <strong>$15,000 each</strong><br>
+          &nbsp;&nbsp;• Head of Household: <strong>$22,500</strong><br><br>
+          <strong>When to itemize instead:</strong> Only if your actual deductible expenses — mortgage interest, state and local taxes (capped at $10,000), charitable donations, qualifying medical expenses — total more than your standard deduction. For most people, they do not.<br><br>
+          <strong>The MFS catch:</strong> Each MFS spouse gets $15,000, the same $30,000 combined as MFJ. But MFS filers lose access to the Child Tax Credit, EITC, and most education credits — making the true cost of filing separately far higher than the deduction math alone suggests. If one spouse itemizes on an MFS return, the other must also itemize.
+          <span class="last-verified">IRS Publication 501 · 2025 figures</span>
+        </div>
+      </div>
+
+      <!-- IRA info card -->
+      <div class="card">
+        <div class="card-header">
+          <h2>IRA Contributions &amp; Filing Status</h2>
+          <div class="subtitle">Filing separately can severely limit your IRA deduction — a hidden cost many filers miss.</div>
+        </div>
+        <div class="info-box">
+          <strong>Traditional IRA deduction — MFS with a workplace plan:</strong> If you file separately and either spouse is covered by a workplace retirement plan (401k, 403b, pension), the Traditional IRA deduction phases out at just <strong>$0–$10,000</strong> of income. At almost any income level, the deduction is effectively eliminated.<br><br>
+          <strong>Traditional IRA deduction — MFJ with one spouse covered:</strong> The non-covered spouse can deduct a full Traditional IRA contribution up to a much higher combined income (~$236,000 for 2025). Filing jointly preserves this deduction for most couples.<br><br>
+          <strong>Roth IRA income limits — MFS:</strong> The Roth IRA contribution ability phases out at just <strong>$0–$10,000</strong> when filing separately (vs. $236,000–$246,000 jointly). Most MFS filers cannot contribute to a Roth IRA directly.<br><br>
+          <strong>Contribution limits (2025):</strong> $7,000/person per year ($8,000 if age 50+).<br><br>
+          <strong>Bottom line:</strong> If either spouse has a workplace plan and you're considering MFS, model the full loss of IRA deductibility — it can add thousands in taxable income compared to filing jointly.
+          <span class="last-verified">IRS Publication 590-A · 2025 figures</span>
+        </div>
+      </div>
+
+      <!-- Portfolio Math concept card -->
+      <div class="concept-card">
+        <div class="cc-header">
+          <h2>The Portfolio Math of Filing Status</h2>
+          <div class="subtitle">Why joint vs. separate is a household optimization problem — not just a tax form choice.</div>
+        </div>
+        <div class="concept-box">
+          <div class="concept-label">Marginal Utility &amp; Progressive Taxation</div>
+          <strong>In a progressive tax system, each additional dollar of income is taxed at a higher marginal rate.</strong> A single earner at $200,000 pays 32% on their top dollars. A couple where one earns $150,000 and one earns $50,000 — filing jointly — may have their combined $200,000 taxed at a blended rate below 32% because the second income fills lower brackets first. This is the <em>marginal utility</em> argument for joint filing.
+          <div class="concept-takeaway">Key takeaway: Optimize the total household return by minimizing the weighted average tax rate — not by optimizing each spouse's return in isolation.</div>
+        </div>
+        <div class="concept-box">
+          <div class="concept-label">Weighted Average Tax Rate (WATR)</div>
+          <strong>Think of your household as a two-asset portfolio.</strong> Each spouse is an "asset" with its own income level, marginal rate, and tax attributes. Filing status is the portfolio construction decision. MFJ typically minimizes WATR for most couples because it pools income into a wider bracket structure. MFS can lower WATR in specific cases — PSLF, large medical expenses, liability separation — where the per-spouse benefit outweighs the lost credits and higher rates.<br><br>
+          <strong>WATR = (Spouse A tax ÷ combined income) × weight + (Spouse B tax ÷ combined income) × weight</strong>
+        </div>
+        <div class="concept-box">
+          <div class="concept-label">Portfolio Effect &amp; Income Diversification</div>
+          <strong>The "marriage bonus" vs. "marriage penalty":</strong> When spouses have very different incomes, joint filing creates a portfolio effect similar to diversification — the combined return is smoother (lower average rate). This is the marriage bonus. When spouses have similar, high incomes, joint filing can push the combined income into higher brackets faster than either would face separately — the marriage penalty.<br><br>
+          <strong>Practical implication:</strong> Run both scenarios in your tax software. The right answer is whichever produces the lower total household tax bill after accounting for all credits, deductions, and IRA deductibility.
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════ PANEL: PURCHASE & CREDITS ══════ -->
+    <div class="panel" id="panel-purchase">
+      <div class="card">
+        <div class="card-header">
+          <h2>Purchase &amp; Tax Credit Timing</h2>
+          <div class="subtitle">Several major federal credits have expired. Find out what's still available and whether your timing is right.</div>
+          <div class="source-tag">🔗 Sources: IRS.gov · Time.com · EnergySage · Enphase</div>
+        </div>
+
+        <div class="savings-callout" id="purchase-savings" style="display:none">
+          <div class="sc-icon">💡</div>
+          <div class="sc-text">
+            <div class="sc-label">Credit Opportunity</div>
+            <div class="sc-amount" id="purchase-savings-amt">—</div>
+            <div class="sc-desc" id="purchase-savings-desc">Verify eligibility before purchasing</div>
+          </div>
+        </div>
+
+        <div class="question">
+          <div class="question-label"><span class="q-num">1</span>What types of purchases are you considering? <em style="font-weight:300;font-size:0.8rem">(select all that apply)</em></div>
+          <div class="check-group" id="purchase-types">
+            <label><input type="checkbox" name="purchase_type" value="ev_new" onchange="updateProgress()"> New electric vehicle (EV) or plug-in hybrid — <em>federal credit expired 9/30/2025</em></label>
+            <label><input type="checkbox" name="purchase_type" value="ev_used" onchange="updateProgress()"> Used electric vehicle (EV) — <em>federal credit expired 9/30/2025</em></label>
+            <label><input type="checkbox" name="purchase_type" value="ev_charger" onchange="updateProgress()"> Home EV charging equipment (Level 2 home charger)</label>
+            <label><input type="checkbox" name="purchase_type" value="solar" onchange="updateProgress()"> Solar panels — purchased outright (cash or loan)</label>
+            <label><input type="checkbox" name="purchase_type" value="solar_lease" onchange="updateProgress()"> Solar panels — lease or power purchase agreement (PPA)</label>
+            <label><input type="checkbox" name="purchase_type" value="home_energy" onchange="updateProgress()"> Home energy improvements (insulation, heat pump, windows)</label>
+            <label><input type="checkbox" name="purchase_type" value="appliance" onchange="updateProgress()"> Energy-efficient appliances (HVAC, water heater)</label>
+            <label><input type="checkbox" name="purchase_type" value="529" onchange="updateProgress()"> 529 college savings plan contribution</label>
+            <label><input type="checkbox" name="purchase_type" value="home_purchase" onchange="updateProgress()"> Buying a home</label>
+            <label><input type="checkbox" name="purchase_type" value="other" onchange="updateProgress()"> Other large purchase</label>
+          </div>
+        </div>
+
+        <div class="question">
+          <div class="question-label"><span class="q-num">2</span>Approximate gross income this year?</div>
+          <div class="radio-group">
+            <label><input type="radio" name="p_income" value="low" onchange="updateProgress()"> Under $75,000 single / $150,000 married jointly</label>
+            <label><input type="radio" name="p_income" value="mid" onchange="updateProgress()"> $75k–$150k single / $150k–$300k married</label>
+            <label><input type="radio" name="p_income" value="high" onchange="updateProgress()"> Above those thresholds</label>
+          </div>
+        </div>
+
+        <div class="question">
+          <div class="question-label"><span class="q-num">3</span>Expected income change next year?</div>
+          <div class="radio-group">
+            <label><input type="radio" name="p_change" value="higher" onchange="updateProgress()"> Higher next year</label>
+            <label><input type="radio" name="p_change" value="lower" onchange="updateProgress()"> Lower next year</label>
+            <label><input type="radio" name="p_change" value="same" onchange="updateProgress()"> About the same</label>
+          </div>
+        </div>
+
+        <div class="question">
+          <div class="question-label"><span class="q-num">4</span>Expect to owe federal taxes this year?<span class="tooltip-trigger">?<div class="tooltip-box">Most energy and EV credits are nonrefundable — they only offset taxes you actually owe. If you typically get a large refund, you may not receive the full credit value.</div></span></div>
+          <div class="radio-group">
+            <label><input type="radio" name="p_liability" value="yes" onchange="updateProgress()"> Yes — I expect to owe taxes</label>
+            <label><input type="radio" name="p_liability" value="maybe" onchange="updateProgress()"> Not sure</label>
+            <label><input type="radio" name="p_liability" value="no" onchange="updateProgress()"> No — I usually get a large refund or owe nothing</label>
+          </div>
+        </div>
+
+        <div class="section-actions">
+          <button class="btn btn-primary" onclick="calcPurchase()">▶ Get Purchase Timing Guidance</button>
+          <button class="btn btn-outline" onclick="resetPurchase()">↺ Reset</button>
+        </div>
+
+        <div class="result" id="purchase-result"></div>
+
+        <div class="summary-panel" id="purchase-summary">
+          <h4>📄 Your Answers Summary</h4>
+          <div id="purchase-summary-rows"></div>
+          <div class="summary-actions">
+            <button class="btn btn-gold btn-sm" onclick="openAccountantModal()">✉ Send to My Accountant</button>
+            <button class="btn btn-outline btn-sm" onclick="copyResult('purchase')">⧉ Copy Summary</button>
+          </div>
+        </div>
+
+        <div class="share-card" id="purchase-share">
+          <div class="share-card-label">TaxClear — Purchase &amp; Credit Timing</div>
+          <div class="share-card-title" id="purchase-share-title"></div>
+          <div class="share-card-sub">Based on my answers in TaxClear</div>
+          <div class="share-card-rec" id="purchase-share-rec"></div>
+          <div class="share-card-meta">
+            <span>Generated April 2026 · Not tax advice</span>
+            <span class="sc-brand">TaxClear</span>
+          </div>
+          <div class="share-actions">
+            <button class="btn btn-white btn-sm" onclick="copyShareCard('purchase')">⧉ Copy Card</button>
+            <button class="btn btn-ghost btn-sm" onclick="openAccountantModal()">✉ Email to Accountant</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- State Tax Considerations -->
+      <div class="card">
+        <div class="card-header">
+          <h2>State Tax Considerations</h2>
+          <div class="subtitle">Federal credits are only part of the picture — state incentives vary significantly and can be substantial.</div>
+        </div>
+        <div class="info-box">
+          <strong>Electric Vehicles:</strong> Even though the federal EV credit expired 9/30/2025, several states offer their own programs. Examples: California (Clean Vehicle Rebate up to $7,500), Colorado (state EV tax credit up to $5,000), New York, Massachusetts, and others. Check your state DMV or energy office before ruling out EV savings.<br><br>
+          <strong>529 College Savings:</strong> Over 30 states offer a state income tax deduction or credit for 529 contributions — but rules vary widely. Some states (NY, IL, VA) require contributions to the in-state plan; others (AZ, MO, PA) allow deductions for any plan. Deadlines are typically December 31. See <em>savingforcollege.com</em>.<br><br>
+          <strong>Solar &amp; Home Energy:</strong> Many states and utilities offer rebates, credits, or net-metering programs independent of federal credits. Even where the federal solar credit has expired, state programs may still provide meaningful savings. Check <em>dsireusa.org</em>.<br><br>
+          <strong>No State Income Tax:</strong> Nine states have no income tax (FL, TX, WA, NV, SD, WY, AK, TN, NH). Filers in these states don't benefit from state-level deductions, but also don't face state capital gains or ordinary income tax.<br><br>
+          <strong>Where to look:</strong> Your state's department of revenue · <em>dsireusa.org</em> (energy) · <em>savingforcollege.com</em> (529) · your state DMV (EV rebates).
+          <span class="last-verified">Sources: dsireusa.org · savingforcollege.com</span>
+        </div>
+      </div>
+
+      <!-- Time Value of Tax Credits concept card -->
+      <div class="concept-card">
+        <div class="cc-header">
+          <h2>The Time Value of Tax Credits</h2>
+          <div class="subtitle">Why credit timing is an NPV problem — and how to think about the real-dollar value of a credit.</div>
+        </div>
+        <div class="concept-box">
+          <div class="concept-label">Time Value of Money</div>
+          <strong>A dollar today is worth more than a dollar tomorrow.</strong> This is the foundational principle behind every purchase-timing decision involving a tax credit. A $7,500 credit received today — reducing this year's tax bill — is worth more than a $7,500 credit received 18 months from now, because today's dollars can be invested or deployed against debt.
+          <div class="concept-takeaway">Key takeaway: A credit is a future cash inflow. Time it to maximize its real-dollar present value — not just its nominal face value.</div>
+        </div>
+        <div class="concept-box">
+          <div class="concept-label">Net Present Value (NPV)</div>
+          <strong>The right framework for a credit-motivated purchase is NPV:</strong><br><br>
+          <strong>NPV = PV(credit received) − PV(cost of timing the purchase)</strong><br><br>
+          Discount the credit's face value back to today using your personal discount rate (your marginal borrowing cost or opportunity cost of capital — typically 5–8%). Then subtract any costs of timing: a higher price paid to beat a deadline, foregone use during a delay, or the cost of waiting for a future credit.<br><br>
+          <strong>Example:</strong> A $1,000 EV charger credit (§30C) expires June 30, 2026. Purchasing now vs. waiting 9 months: the NPV difference is modest ($1,000 discounted 9 months at 6% ≈ $957 today). But if rushing causes you to pay $500 more for a rushed installation, NPV tilts toward waiting. Model the full picture.
+        </div>
+        <div class="concept-box">
+          <div class="concept-label">Opportunity Cost</div>
+          <strong>Every timing decision has an opportunity cost</strong> — the value of the next-best alternative foregone.<br><br>
+          <strong>If you rush to capture an expiring credit:</strong> You may pay a premium price, forgo a better product arriving later, or tie up capital that could have earned a return elsewhere.<br><br>
+          <strong>If a credit is nonrefundable and you don't owe enough tax:</strong> The opportunity cost of the unused credit is real. A $7,500 nonrefundable credit is worth $0 if you only owe $2,000 in federal taxes — unless it carries forward. Always verify whether a credit is refundable, nonrefundable, or carryforward-eligible before building it into your purchase decision.
+        </div>
+        <div class="concept-box">
+          <div class="concept-label">Discount Rate &amp; Practical Reference</div>
+          <strong>Use whatever reflects your personal cost of capital</strong> — the interest rate on debt you're carrying, or the return you could earn by investing the money instead. Common personal discount rates: 4% (conservative) to 15%+ (if carrying high-interest debt).<br><br>
+          <strong>PV of $7,500 credit at 6% annual discount rate:</strong><br>
+          &nbsp;&nbsp;• Received immediately: $7,500<br>
+          &nbsp;&nbsp;• Received in 6 months: $7,284<br>
+          &nbsp;&nbsp;• Received in 12 months: $7,075<br>
+          &nbsp;&nbsp;• Received in 18 months: $6,873<br><br>
+          For most consumer purchases, the time-value difference over 6–12 months is modest. What matters more: is the credit at risk of expiring, do you have sufficient tax liability to use it, and does rushing or waiting change the purchase price?
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════ PANEL: EDUCATION & CHILD CREDITS ══════ -->
+    <div class="panel" id="panel-credits">
+      <div class="card">
+        <div class="card-header">
+          <h2>Education &amp; Child Tax Credit Finder</h2>
+          <div class="subtitle">Check eligibility for the Child Tax Credit ($2,200/child) and the American Opportunity Tax Credit for college expenses ($2,500/student).</div>
+          <div class="source-tag">🔗 Sources: IRS Publication 972 · ITEP · IRS Publication 970</div>
+        </div>
+
+        <div class="savings-callout" id="credits-savings" style="display:none">
+          <div class="sc-icon">🎓</div>
+          <div class="sc-text">
+            <div class="sc-label">Credits You May Qualify For</div>
+            <div class="sc-amount" id="credits-savings-amt">—</div>
+            <div class="sc-desc" id="credits-savings-desc">Verify eligibility with your tax software</div>
+          </div>
+        </div>
+
+        <div class="question">
+          <div class="question-label"><span class="q-num">1</span>Qualifying children under age 17?</div>
+          <div class="radio-group">
+            <label><input type="radio" name="ec_children" value="yes" onchange="updateProgress()"> Yes</label>
+            <label><input type="radio" name="ec_children" value="no" onchange="updateProgress()"> No</label>
+          </div>
+        </div>
+
+        <div class="question">
+          <div class="question-label"><span class="q-num">2</span>Did the child(ren) live with you more than half the year?<span class="tooltip-trigger">?<div class="tooltip-box">The residency test requires the qualifying child to have lived with you for more than 6 months of the tax year. Temporary absences (school, medical) generally don't break this rule.</div></span></div>
+          <div class="radio-group">
+            <label><input type="radio" name="ec_lived" value="yes" onchange="updateProgress()"> Yes</label>
+            <label><input type="radio" name="ec_lived" value="no" onchange="updateProgress()"> No</label>
+            <label><input type="radio" name="ec_lived" value="na" onchange="updateProgress()"> N/A — no qualifying children</label>
+          </div>
+        </div>
+
+        <div class="question">
+          <div class="question-label"><span class="q-num">3</span>Filing status and approximate income?</div>
+          <div class="radio-group">
+            <label><input type="radio" name="ec_income" value="single_low" onchange="updateProgress()"> Single / HoH — under $80,000</label>
+            <label><input type="radio" name="ec_income" value="single_phase" onchange="updateProgress()"> Single / HoH — $80,000–$90,000 (phase-out range for AOTC)</label>
+            <label><input type="radio" name="ec_income" value="single_high" onchange="updateProgress()"> Single / HoH — over $90,000</label>
+            <label><input type="radio" name="ec_income" value="joint_low" onchange="updateProgress()"> Married Filing Jointly — under $160,000</label>
+            <label><input type="radio" name="ec_income" value="joint_phase" onchange="updateProgress()"> Married Filing Jointly — $160,000–$180,000 (phase-out range)</label>
+            <label><input type="radio" name="ec_income" value="joint_high" onchange="updateProgress()"> Married Filing Jointly — over $180,000</label>
+          </div>
+        </div>
+
+        <div class="question">
+          <div class="question-label"><span class="q-num">4</span>College tuition paid this year?</div>
+          <div class="radio-group">
+            <label><input type="radio" name="ec_college" value="yes_first4" onchange="updateProgress()"> Yes — student is in first 4 years of higher education</label>
+            <label><input type="radio" name="ec_college" value="yes_beyond" onchange="updateProgress()"> Yes — student is beyond first 4 years</label>
+            <label><input type="radio" name="ec_college" value="no" onchange="updateProgress()"> No college expenses</label>
+          </div>
+        </div>
+
+        <div class="question">
+          <div class="question-label"><span class="q-num">5</span>AOTC claimed 4+ times for this student?<span class="tooltip-trigger">?<div class="tooltip-box">The American Opportunity Tax Credit can only be claimed 4 times total per student. Once used 4 times, the student is permanently ineligible — but the Lifetime Learning Credit may apply.</div></span></div>
+          <div class="radio-group">
+            <label><input type="radio" name="ec_aotc_used" value="yes" onchange="updateProgress()"> Yes — already used 4 times</label>
+            <label><input type="radio" name="ec_aotc_used" value="no" onchange="updateProgress()"> No — fewer than 4 prior claims</label>
+            <label><input type="radio" name="ec_aotc_used" value="na" onchange="updateProgress()"> N/A — no college expenses</label>
+          </div>
+        </div>
+
+        <div class="question">
+          <div class="question-label"><span class="q-num">6</span>Any federal or state drug felony convictions for the student?<span class="tooltip-trigger">?<div class="tooltip-box">A felony drug conviction disqualifies the student from the AOTC for that tax year. This applies to the student only, not the taxpayer claiming the credit.</div></span></div>
+          <div class="radio-group">
+            <label><input type="radio" name="ec_drug" value="yes" onchange="updateProgress()"> Yes</label>
+            <label><input type="radio" name="ec_drug" value="no" onchange="updateProgress()"> No</label>
+            <label><input type="radio" name="ec_drug" value="na" onchange="updateProgress()"> N/A</label>
+          </div>
+        </div>
+
+        <div class="section-actions">
+          <button class="btn btn-primary" onclick="calcCredits()">▶ Check My Credits</button>
+          <button class="btn btn-outline" onclick="resetCredits()">↺ Reset</button>
+        </div>
+
+        <div class="result" id="credits-result"></div>
+
+        <div class="summary-panel" id="credits-summary">
+          <h4>📄 Your Answers Summary</h4>
+          <div id="credits-summary-rows"></div>
+          <div class="summary-actions">
+            <button class="btn btn-gold btn-sm" onclick="openAccountantModal()">✉ Send to My Accountant</button>
+            <button class="btn btn-outline btn-sm" onclick="copyResult('credits')">⧉ Copy Summary</button>
+          </div>
+        </div>
+
+        <div class="share-card" id="credits-share">
+          <div class="share-card-label">TaxClear — Education &amp; Child Credits</div>
+          <div class="share-card-title" id="credits-share-title"></div>
+          <div class="share-card-sub">Based on my answers in TaxClear</div>
+          <div class="share-card-rec" id="credits-share-rec"></div>
+          <div class="share-card-meta">
+            <span>Generated April 2026 · Not tax advice</span>
+            <span class="sc-brand">TaxClear</span>
+          </div>
+          <div class="share-actions">
+            <button class="btn btn-white btn-sm" onclick="copyShareCard('credits')">⧉ Copy Card</button>
+            <button class="btn btn-ghost btn-sm" onclick="openAccountantModal()">✉ Email to Accountant</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════ PANEL: REFERENCE ══════ -->
+    <div class="panel" id="panel-reference">
+      <div class="card">
+        <div class="card-header">
+          <h2>Filing Method Comparison</h2>
+          <div class="subtitle">At a glance — cost, coverage, and best use case for each method.</div>
+          <div class="source-tag">🔗 IRS.gov · Last verified April 2026</div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Method</th><th>Best For</th><th>Cost</th><th>Income Limit</th></tr></thead>
+            <tbody>
+              <tr><td>IRS Free File Guided Tax</td><td>Simple returns, online filers</td><td><span class="tag tag-green">$0</span></td><td>AGI ≤ $89,000</td></tr>
+              <tr><td>VITA (in-person)</td><td>Lower income, disabilities, limited English</td><td><span class="tag tag-green">$0</span></td><td>≤ $69,000</td></tr>
+              <tr><td>TCE (in-person)</td><td>Age 60+, retirement/pension questions</td><td><span class="tag tag-green">$0</span></td><td>Age 60+</td></tr>
+              <tr><td>Free Commercial Software</td><td>Simple 1040: W-2, standard deduction</td><td><span class="tag tag-green">$0</span></td><td>Varies by provider</td></tr>
+              <tr><td>Paid Software</td><td>Investments, self-employment, itemizing</td><td><span class="tag tag-yellow">$30–$200</span></td><td>None</td></tr>
+              <tr><td>TaxGPT / AI Tax Tools</td><td>Pre-CPA prep, complex Q&amp;A, supplemental research</td><td><span class="tag tag-green">$0–$20/mo</span></td><td>Cannot file; not a licensed professional</td></tr>
+              <tr><td>CPA / Enrolled Agent</td><td>Complex, business owners, audits, PSLF</td><td><span class="tag tag-red">$200–$1,000+</span></td><td>None</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2>Tax Credit Status Table</h2>
+          <div class="subtitle">Current status of major federal tax credits — updated April 2026.</div>
+          <div class="source-tag">🔗 IRS.gov · Time.com · EnergySage · ITEP · Last verified April 2026</div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Credit</th><th>Max Amount</th><th>Status</th><th>Refundable?</th></tr></thead>
+            <tbody>
+              <tr><td>New EV / PHEV (§30D)</td><td>$7,500</td><td><span class="tag tag-red">Expired 9/30/25</span></td><td>Partially*</td></tr>
+              <tr><td>Used EV (§25E)</td><td>$4,000</td><td><span class="tag tag-red">Expired 9/30/25</span></td><td>Partially*</td></tr>
+              <tr><td>Home EV Charger (§30C)</td><td>$1,000 home / $100k commercial</td><td><span class="tag tag-green">Active thru 6/30/26</span></td><td>No</td></tr>
+              <tr><td>Solar — owned (§25D)</td><td>30% of cost</td><td><span class="tag tag-red">Expired 12/31/25</span> Carryforward allowed</td><td>No</td></tr>
+              <tr><td>Solar — lease/PPA (§25D)</td><td>30% of cost</td><td><span class="tag tag-green">Active thru 12/31/27</span></td><td>No</td></tr>
+              <tr><td>Heat pump / insulation / windows (§25C)</td><td>$3,200/yr</td><td><span class="tag tag-yellow">Verify at IRS.gov</span></td><td>No</td></tr>
+              <tr><td>Appliances / HVAC (§25C)</td><td>Up to $2,000</td><td><span class="tag tag-yellow">Verify at IRS.gov</span></td><td>No</td></tr>
+              <tr><td>Child Tax Credit</td><td>$2,200/child under 17</td><td><span class="tag tag-green">Permanent</span></td><td>Partially</td></tr>
+              <tr><td>AOTC (college)</td><td>$2,500/student</td><td><span class="tag tag-green">Active</span></td><td>Up to 40% ($1,000)</td></tr>
+              <tr><td>529 College Savings</td><td>State-dependent deduction/credit</td><td><span class="tag tag-green">Active</span></td><td>No federal deduction</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p style="font-size:0.72rem;color:var(--text-muted);margin-top:10px">* State and local incentives may still apply where federal credits have expired. Always verify at IRS.gov before making purchasing decisions.</p>
+      </div>
+    </div>
+
+    <!-- ══════ PANEL: CHANGELOG ══════ -->
+    <div class="panel" id="panel-changelog">
+      <div class="card">
+        <div class="card-header">
+          <h2>Changelog</h2>
+          <div class="subtitle">Version history and updates to TaxClear.</div>
+        </div>
+
+        <div class="changelog-entry">
+          <div class="changelog-version">
+            <span class="changelog-v">v3.0</span>
+            <span class="changelog-date">April 2026</span>
+            <span class="tag tag-blue">Current</span>
+          </div>
+          <div class="changelog-section">Full Redesign — TaxClear Professional Edition</div>
+          <ul class="changelog-list">
+            <li>Rebuilt with navy/slate/gold design system, Playfair Display serif headings, and DM Sans body font.</li>
+            <li>Replaced tab bar with fixed left sidebar navigation with section icons and completion checkmarks.</li>
+            <li>Added progress bar with per-question tracking and percentage display.</li>
+            <li>Added answers summary panel that populates after each recommendation.</li>
+            <li>Added savings callout banners showing estimated credit or savings amounts.</li>
+            <li>Added Business Owner Mode toggle (Schedule C, home office, Section 179, payroll questions).</li>
+            <li>Added tooltips ("?" icons) on complex questions explaining why they matter.</li>
+            <li>Added "Send to Accountant" modal generating a full email draft of all results.</li>
+            <li>Added branded share cards with copy buttons on every result.</li>
+            <li>Added sticky right panel: Live Results So Far, Key Deadlines ticker, contextual Tips, and interactive CPA Meeting Checklist.</li>
+            <li>Added verified content badge and source citation tags throughout.</li>
+          </ul>
+          <div class="changelog-section">Content — All Sections</div>
+          <ul class="changelog-list">
+            <li>Added Financial Concepts Summary Bar (collapsible) mapping each section to its core finance concept.</li>
+            <li>Added "Economics of Choosing a Tax Professional" concept card (Information Asymmetry, Principal–Agent Problem, Adverse Selection, Agency Cost).</li>
+            <li>Added "Portfolio Math of Filing Status" concept card (Marginal Utility, WATR, Portfolio Effect).</li>
+            <li>Added "Time Value of Tax Credits" concept card (TVM, NPV, Opportunity Cost, discount rate table).</li>
+            <li>Added marriage routing question with dynamic AGI context note in Tab 1.</li>
+            <li>Added IRA question (Q8) in Joint vs. Separate; added IRA Contributions info card and Standard Deduction info card with 2025 figures.</li>
+            <li>Converted purchase type selector to multi-select checkboxes; added 529 college savings plan as a purchase type.</li>
+            <li>Added State Tax Considerations card covering EV, solar, and 529 state programs.</li>
+            <li>Added TaxGPT / AI Tax Tools row to filing method comparison table.</li>
+            <li>Added Education &amp; Child Credits as a dedicated fourth section.</li>
+            <li>Added Changelog panel.</li>
+          </ul>
+        </div>
+
+        <div class="changelog-entry">
+          <div class="changelog-version">
+            <span class="changelog-v">v2.3</span>
+            <span class="changelog-date">April 2026</span>
+          </div>
+          <div class="changelog-section">Financial Concepts Layer — Team Member Contribution</div>
+          <ul class="changelog-list">
+            <li>Added Financial Concepts Summary Bar with three-column reference table.</li>
+            <li>Added concept cards to all three tabs covering Information Asymmetry, Marginal Utility, and NPV &amp; Opportunity Cost.</li>
+            <li>Added IRA question to Joint vs. Separate tab; added IRA Contributions and Standard Deduction info cards.</li>
+            <li>Added 529 college savings plan purchase type and State Tax Considerations card.</li>
+            <li>Added TaxGPT / AI Tax Tools to the filing method comparison table.</li>
+            <li>Added marriage routing question with dynamic AGI context note.</li>
+            <li>Converted purchase type selector from single to multi-select.</li>
+          </ul>
+        </div>
+
+        <div class="changelog-entry">
+          <div class="changelog-version">
+            <span class="changelog-v">v2.0</span>
+            <span class="changelog-date">April 2026</span>
+          </div>
+          <div class="changelog-section">Content Updates — Research Integration</div>
+          <ul class="changelog-list">
+            <li>Updated IRS Free File threshold to $89,000 AGI. Added VITA ($69k), TCE (age 60+), and Free Commercial Software options.</li>
+            <li>Marked federal EV credits expired (9/30/2025). Added EV charger §30C (active through 6/30/2026).</li>
+            <li>Split solar into purchased (expired 12/31/2025, carryforward allowed) vs. lease/PPA (active through 2027).</li>
+            <li>Added Child Tax Credit ($2,200/child, permanently increased). Added qualifying children question to Joint vs. Separate.</li>
+            <li>Added American Opportunity Tax Credit (AOTC) guidance.</li>
+            <li>Added Education &amp; Child Credits tab covering CTC and AOTC eligibility.</li>
+          </ul>
+        </div>
+
+        <div class="changelog-entry">
+          <div class="changelog-version">
+            <span class="changelog-v">v1.0</span>
+            <span class="changelog-date">Initial release</span>
+          </div>
+          <ul class="changelog-list">
+            <li>Filing method recommender (free / paid software / tax professional) with income, complexity, and comfort scoring.</li>
+            <li>MFJ vs. MFS guidance covering PSLF, IDR, medical expenses, liability, and separation scenarios.</li>
+            <li>Purchase timing tool for EVs, home energy improvements, and appliances.</li>
+          </ul>
+        </div>
+
+      </div>
+    </div>
+
+  </div><!-- /content -->
+
+  <!-- ════════ RIGHT PANEL ════════ -->
+  <aside class="right-panel">
+
+    <!-- Live Results Summary -->
+    <div class="rp-card">
+      <div class="rp-card-header">
+        <span class="rp-icon">📊</span>
+        <h4>Your Results So Far</h4>
+      </div>
+      <div class="rp-card-body scrollable" id="rp-results-body">
+        <div class="rp-summary-empty">Complete any section to see your results summarized here.</div>
+      </div>
+    </div>
+
+    <!-- Key Deadlines -->
+    <div class="rp-card">
+      <div class="rp-card-header">
+        <span class="rp-icon">📅</span>
+        <h4>Key Deadlines</h4>
+      </div>
+      <div class="rp-card-body scrollable">
+        <div class="rp-deadline">
+          <div class="rp-deadline-dot expired"></div>
+          <div class="rp-deadline-text">New &amp; Used EV Credit<span>Expired Sept 30, 2025</span></div>
+        </div>
+        <div class="rp-deadline">
+          <div class="rp-deadline-dot expired"></div>
+          <div class="rp-deadline-text">Solar (owned) Credit<span>Expired Dec 31, 2025</span></div>
+        </div>
+        <div class="rp-deadline">
+          <div class="rp-deadline-dot soon"></div>
+          <div class="rp-deadline-text">Home EV Charger Credit<span>Expires June 30, 2026</span></div>
+        </div>
+        <div class="rp-deadline">
+          <div class="rp-deadline-dot active"></div>
+          <div class="rp-deadline-text">Solar Lease / PPA Credit<span>Active through Dec 31, 2027</span></div>
+        </div>
+        <div class="rp-deadline">
+          <div class="rp-deadline-dot active"></div>
+          <div class="rp-deadline-text">Child Tax Credit ($2,200/child)<span>Permanently increased</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Contextual Tips -->
+    <div class="rp-card" id="rp-tips-card">
+      <div class="rp-card-header">
+        <span class="rp-icon">💡</span>
+        <h4>Tips for This Section</h4>
+      </div>
+      <div class="rp-card-body scrollable" id="rp-tips-body">
+        <div class="rp-tip"><div class="tip-label">Free Filing</div>Start at IRS.gov/freefile — never via a paid software homepage or you risk being upsold.</div>
+        <div class="rp-tip"><div class="tip-label">VITA & TCE</div>Free in-person help is available. VITA for incomes ≤ $69k. TCE for age 60+.</div>
+        <div class="rp-tip"><div class="tip-label">CPA vs. EA</div>Both can represent you in an audit. EAs specialize in tax; CPAs cover broader accounting.</div>
+      </div>
+    </div>
+
+    <!-- Pre-Meeting Checklist -->
+    <div class="rp-card">
+      <div class="rp-card-header">
+        <span class="rp-icon">✅</span>
+        <h4>CPA Meeting Checklist</h4>
+      </div>
+      <div class="rp-card-body scrollable" id="rp-checklist-body">
+        <div class="rp-check-item" onclick="toggleCheck(this)"><div class="rp-chk"></div>W-2s / 1099s gathered</div>
+        <div class="rp-check-item" onclick="toggleCheck(this)"><div class="rp-chk"></div>Last year's return</div>
+        <div class="rp-check-item" onclick="toggleCheck(this)"><div class="rp-chk"></div>Student loan statements</div>
+        <div class="rp-check-item" onclick="toggleCheck(this)"><div class="rp-chk"></div>Receipts for deductions</div>
+        <div class="rp-check-item" onclick="toggleCheck(this)"><div class="rp-chk"></div>Business income/expense records</div>
+        <div class="rp-check-item" onclick="toggleCheck(this)"><div class="rp-chk"></div>Home purchase closing docs</div>
+        <div class="rp-check-item" onclick="toggleCheck(this)"><div class="rp-chk"></div>College tuition statements (1098-T)</div>
+        <div class="rp-check-item" onclick="toggleCheck(this)"><div class="rp-chk"></div>TaxClear summary (copy &amp; send)</div>
+      </div>
+    </div>
+
+  </aside>
+
+  </div><!-- /content-wrap -->
+
+  <div class="disclaimer">
+    TaxClear provides general educational guidance only and does not constitute tax, legal, or financial advice. Tax laws change frequently.<br>
+    Consult a licensed CPA, enrolled agent, or tax attorney for advice specific to your situation. <a href="https://urldefense.com/v3/__https://www.irs.gov__;!!KGKeukY!wOA1RUoBpN1aElvlHPCIEoOn4ZtdVqq1bRe1caf4VAaCZ86-iy_pJkwCBtHkxILOMwHaPK7sY9NkAegeazTAQ10$" target="_blank">IRS.gov</a> is the authoritative source for current rules.
+  </div>
+
+</div><!-- /main -->
+</div><!-- /app -->
+
+<!-- ════ ACCOUNTANT MODAL ════ -->
+<div class="modal-overlay" id="accountant-modal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeAccountantModal()">✕</button>
+    <h3>Send to My Accountant</h3>
+    <div class="modal-sub">Generate a clean summary of your TaxClear answers and results to share with your CPA or tax professional.</div>
+    <label>Your Name</label>
+    <input type="text" id="modal-name" placeholder="e.g. Jane Smith"/>
+    <label>Accountant's Email</label>
+    <input type="email" id="modal-email" placeholder="accountant@firm.com"/>
+    <label>Additional Notes</label>
+    <textarea id="modal-notes" placeholder="Anything else your accountant should know..."></textarea>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeAccountantModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="sendToAccountant()">📋 Copy Email Draft</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════ TOAST ════ -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ── State ──────────────────────────────────────────────────────
+const panels = ['prep','status','purchase','credits','reference','changelog'];
+const panelTitles = {
+  prep:'How Should I File?',
+  status:'Joint vs. Separate',
+  purchase:'Purchase & Tax Credits',
+  credits:'Education & Child Credits',
+  reference:'Quick Reference Tables',
+  changelog:'Changelog'
+};
+const sectionResults = {prep:null,status:null,purchase:null,credits:null};
+let bizMode = false;
+
+// ── Progress ───────────────────────────────────────────────────
+function buildProgressBar(panelId) {
+  const questions = document.querySelectorAll(`#panel-${panelId} .question`);
+  const total = questions.length;
+  let done = 0;
+  questions.forEach(q => {
+    const inputs = q.querySelectorAll('input');
+    if([...inputs].some(i => i.checked)) done++;
+  });
+  const pct = total > 0 ? Math.round((done/total)*100) : 0;
+  const steps = document.getElementById('progress-steps');
+  const label = document.getElementById('progress-label');
+  const pctEl = document.getElementById('progress-pct');
+  steps.innerHTML = '';
+  for(let i=0;i<total;i++){
+    const s = document.createElement('div');
+    s.className = 'progress-step' + (i<done?' done':i===done?' active':'');
+    steps.appendChild(s);
+  }
+  label.textContent = `Question ${Math.min(done+1,total)} of ${total}`;
+  pctEl.textContent = pct+'%';
+}
+
+function updateProgress(){
+  const active = document.querySelector('.panel.active');
+  if(!active) return;
+  const id = active.id.replace('panel-','');
+  buildProgressBar(id);
+}
+
+// ── Navigation ─────────────────────────────────────────────────
+function switchPanel(id, navEl) {
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('panel-'+id).classList.add('active');
+  if(navEl) navEl.classList.add('active');
+  else document.getElementById('nav-'+id).classList.add('active');
+  document.getElementById('topbar-title').textContent = panelTitles[id];
+  buildProgressBar(id);
+  updateRightPanel(id);
+}
+
+// ── Toast ──────────────────────────────────────────────────────
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2800);
+}
+
+// ── Marriage context ───────────────────────────────────────────
+function updateMarriageContext(val) {
+  const hint = document.getElementById('married-hint');
+  const note = document.getElementById('agi-context-note');
+  if(val === 'yes'){
+    hint.style.display = 'block';
+    note.style.display = 'block';
+    note.textContent = 'Married filers (filing jointly): these thresholds apply to your combined household AGI — both spouses\' income added together.';
+  } else {
+    hint.style.display = 'none';
+    note.style.display = 'block';
+    note.textContent = 'Enter your individual AGI for the tax year.';
+  }
+}
+
+// ── Business mode ──────────────────────────────────────────────
+function toggleBizMode(){
+  bizMode = !bizMode;
+  document.getElementById('biz-questions').classList.toggle('show', bizMode);
+  document.getElementById('biz-toggle').textContent = bizMode ? 'Disable' : 'Enable';
+  updateProgress();
+}
+
+// ── Helpers ────────────────────────────────────────────────────
+function getRadio(name){const el=document.querySelector(`input[name="${name}"]:checked`);return el?el.value:null}
+function getChecked(id){return[...document.querySelectorAll(`#${id} input:checked`)].map(i=>i.value)}
+function label(name){const el=document.querySelector(`input[name="${name}"]:checked`);return el?el.closest('label').textContent.trim():'—'}
+
+function showResult(id, type, title, bullets, extra) {
+  const el = document.getElementById(id+'-result');
+  const icons = {success:'✅',warn:'⚠️',danger:'🔔'};
+  el.className = `result show ${type}`;
+  el.innerHTML = `
+    <div class="result-header">
+      <span class="result-icon">${icons[type]||'ℹ️'}</span>
+      <h3>${title}</h3>
+    </div>
+    <div class="result-body">
+      <ul>${bullets.filter(Boolean).map(b=>`<li>${b}</li>`).join('')}</ul>
+      ${extra?`<div class="result-extra">${extra}</div>`:''}
+    </div>`;
+  el.scrollIntoView({behavior:'smooth',block:'nearest'});
+
+  // mark nav complete
+  if(['prep','status','purchase','credits'].includes(id)){
+    document.getElementById('nav-'+id).classList.add('completed');
+    sectionResults[id] = {type,title,bullets:bullets.filter(Boolean),extra};
+    buildShareCard(id, title, bullets.filter(Boolean));
+    updateRpResults();
+  }
+}
+
+function buildShareCard(id, title, bullets){
+  document.getElementById(id+'-share-title').textContent = title;
+  document.getElementById(id+'-share-rec').textContent = bullets.slice(0,2).map(b=>b.replace(/<[^>]+>/g,'')).join(' ');
+  document.getElementById(id+'-share').classList.add('show');
+}
+
+function buildSummary(id, rows) {
+  const panel = document.getElementById(id+'-summary');
+  const rowsEl = document.getElementById(id+'-summary-rows');
+  rowsEl.innerHTML = rows.map(r=>`<div class="summary-row"><div class="sr-q">${r[0]}</div><div class="sr-a">${r[1]}</div></div>`).join('');
+  panel.classList.add('show');
+}
+
+function copyResult(id) {
+  const res = sectionResults[id];
+  if(!res) return;
+  const text = `TaxClear Result — ${panelTitles[id]}\n\n${res.title}\n\n${res.bullets.map(b=>'• '+b.replace(/<[^>]+>/g,'')).join('\n')}\n\n${res.extra||''}\n\n—\nGenerated by TaxClear · April 2026 · Not tax advice`;
+  navigator.clipboard.writeText(text).then(()=>showToast('Summary copied to clipboard!'));
+}
+
+function copyShareCard(id) {
+  const title = document.getElementById(id+'-share-title').textContent;
+  const rec = document.getElementById(id+'-share-rec').textContent;
+  const text = `TaxClear · ${panelTitles[id]}\n\n${title}\n\n${rec}\n\nGenerated April 2026 · Not tax advice`;
+  navigator.clipboard.writeText(text).then(()=>showToast('Share card copied!'));
+}
+
+// ── Accountant modal ───────────────────────────────────────────
+function openAccountantModal(){document.getElementById('accountant-modal').classList.add('show')}
+function closeAccountantModal(){document.getElementById('accountant-modal').classList.remove('show')}
+
+function sendToAccountant() {
+  const name = document.getElementById('modal-name').value || 'Your client';
+  const notes = document.getElementById('modal-notes').value;
+  let summary = `Subject: Tax Situation Summary — ${name}\n\nHi,\n\nI used TaxClear to review my tax situation and wanted to share my answers and results before our meeting.\n\n`;
+  for(const [id, res] of Object.entries(sectionResults)){
+    if(res){
+      summary += `── ${panelTitles[id]} ──\nResult: ${res.title}\n${res.bullets.map(b=>'• '+b.replace(/<[^>]+>/g,'')).join('\n')}\n\n`;
+    }
+  }
+  if(notes) summary += `Additional notes:\n${notes}\n\n`;
+  summary += `—\nGenerated by TaxClear · April 2026\nThis is general guidance only, not tax advice.`;
+  navigator.clipboard.writeText(summary).then(()=>{
+    showToast('Email draft copied — paste into your email app!');
+    closeAccountantModal();
+  });
+}
+
+// ── Savings callout helper ─────────────────────────────────────
+function showSavings(panelId, amt, desc){
+  const el = document.getElementById(panelId+'-savings');
+  const amtEl = document.getElementById(panelId+'-savings-amt');
+  const descEl = document.getElementById(panelId+'-savings-desc');
+  if(el){ el.style.display='flex'; amtEl.textContent=amt; descEl.textContent=desc; }
+}
+
+// ══════════════════════════════════════════════════
+// TAB 1: PREP
+// ══════════════════════════════════════════════════
+function calcPrep(){
+  const income=getRadio('income'), age60=getRadio('age60'),
+        incomeType=getRadio('income_type'), itemize=getRadio('itemize'),
+        comfort=getRadio('comfort'), audit=getRadio('audit'),
+        lifeEvents=getChecked('life-events');
+  if(!income||!age60||!incomeType||!itemize||!comfort||!audit){
+    alert('Please answer all questions before getting a recommendation.');return;
+  }
+  let score=0;
+  if(income==='high') score+=3; else if(income==='mid') score+=1;
+  const typeScores={w2:0,multi_w2:1,investments:2,self_employed:3,rental:3,business:5};
+  score+=typeScores[incomeType]||0;
+  if(lifeEvents.includes('pslf')) score+=4;
+  if(lifeEvents.includes('foreign')) score+=4;
+  if(lifeEvents.includes('inheritance')) score+=3;
+  if(lifeEvents.includes('home')) score+=1;
+  if(lifeEvents.includes('married')) score+=2;
+  if(lifeEvents.includes('baby')) score+=1;
+  if(lifeEvents.includes('medical')) score+=1;
+  if(lifeEvents.includes('children')) score+=1;
+  if(lifeEvents.includes('college')) score+=1;
+  if(bizMode){
+    if(getRadio('home_office')==='yes') score+=1;
+    if(getRadio('sec179')==='yes') score+=1;
+    if(getRadio('payroll')==='yes') score+=2;
+  }
+  if(itemize==='yes') score+=1;
+  if(comfort==='unsure'||comfort==='delegate') score+=2;
+  if(audit==='yes') score+=4; else if(audit==='maybe') score+=1;
+
+  const freeEligible=(income==='vita'||income==='low')&&incomeType==='w2'&&
+    lifeEvents.every(e=>['baby','medical','nothing','children'].includes(e));
+
+  let type,title,bullets,extra;
+
+  if(age60==='yes'&&score<=3){
+    type='success'; title='Free Filing — TCE Is Your Best Option';
+    bullets=[
+      '<strong>Tax Counseling for the Elderly (TCE):</strong> Free in-person tax help for age 60+, specializing in pension, Social Security, and retirement income questions.',
+      'IRS-certified TCE volunteers are trained specifically on retirement tax issues — far better than generic software for most retirees.',
+      income==='vita'||income==='low'?'Your income also qualifies for IRS Free File (AGI ≤ $89,000) if you prefer to file online.':null,
+      'Find a TCE location at irs.gov/individuals/free-tax-return-preparation-for-qualifying-taxpayers',
+    ];
+    extra='TCE is operated through AARP Foundation Tax-Aide and other nonprofits. No appointment necessary at most sites.';
+    showSavings('prep','$0 filing cost','TCE and VITA are completely free');
+  } else if(score<=2&&freeEligible){
+    type='success'; title='Free Filing Looks Like a Great Fit';
+    bullets=[
+      income==='vita'?'<strong>VITA</strong> (Volunteer Income Tax Assistance) offers free in-person help for incomes ≤ $69,000 — find a location at IRS.gov.':null,
+      '<strong>IRS Free File Guided Tax</strong> is available for AGI under $89,000 — use irs.gov/freefile to find a qualified partner.',
+      'With W-2 income and no major complexity, free tools handle your return well.',
+      'Cash App Taxes and FreeTaxUSA also offer free filing with no income cap.',
+    ];
+    extra='Start at <strong>irs.gov/freefile</strong> — never navigate to free filing through a paid software homepage or you risk being upsold.';
+    showSavings('prep','Up to $200 saved','vs. paid software or a CPA');
+  } else if(score<=6){
+    type='warn'; title='Paid Tax Software Is Likely the Right Choice';
+    bullets=[
+      'Your situation has moderate complexity — paid software walks you through it step-by-step with error checking and deduction optimization.',
+      'TurboTax, H&R Block, TaxAct, and FreeTaxUSA Premium all handle W-2s, investments, and itemizing effectively.',
+      incomeType==='self_employed'?'Choose a "self-employed" or "home & business" tier to capture all Schedule C deductions.':null,
+      lifeEvents.includes('home')?'Your home purchase/sale adds complexity — pick software with clear Form 8949 and mortgage interest guidance.':null,
+      lifeEvents.includes('children')?'Ensure your software tier supports the Child Tax Credit ($2,200/child under 17).':null,
+      lifeEvents.includes('college')?'Look for AOTC guidance — worth up to $2,500 per eligible student, partially refundable.':null,
+      bizMode&&getRadio('home_office')==='yes'?'Software with Schedule C support will guide you through the home office deduction (Form 8829).':null,
+      bizMode&&getRadio('sec179')==='yes'?'Section 179 expensing can allow immediate deduction of business equipment — ensure your software tier supports this.':null,
+    ];
+    extra='H&R Block and FreeTaxUSA often produce identical results to TurboTax at significantly lower cost. Compare before committing.';
+    showSavings('prep','$30–$150','typical cost of paid software — often saves more than it costs');
+  } else {
+    type='danger'; title='A Tax Professional Is Strongly Recommended';
+    bullets=[
+      score>=10?'Your situation has significant complexity — a CPA or Enrolled Agent can minimize errors, avoid penalties, and optimize your outcome.':'Several factors in your situation suggest professional guidance will pay for itself.',
+      lifeEvents.includes('pslf')?'<strong>PSLF filing status:</strong> A student loan-savvy CPA can model whether filing separately saves more on loan payments than it costs in higher taxes.':null,
+      lifeEvents.includes('foreign')?'<strong>Foreign income/accounts:</strong> FBAR and Form 8938 carry steep penalties for errors — do not DIY this.':null,
+      incomeType==='business'?'<strong>Business owners with K-1s:</strong> Coordinated business + personal tax filing requires professional guidance.':null,
+      audit==='yes'?'<strong>IRS notice:</strong> A CPA or EA can respond on your behalf and represent you in an audit.':null,
+      bizMode&&getRadio('payroll')==='yes'?'<strong>Payroll complexity:</strong> With employees, a CPA ensures proper payroll tax reconciliation and filings.':null,
+    ];
+    extra='Seek a <strong>CPA</strong> or <strong>EA</strong> (IRS Enrolled Agent). Use the IRS "Find a Tax Pro" directory. For complex returns, avoid national storefront chains.';
+    showSavings('prep','Often $500–$5,000+','in optimized deductions vs. DIY filing');
+  }
+
+  showResult('prep', type, title, bullets, extra);
+  buildSummary('prep',[
+    ['Income range', label('income')],
+    ['Age 60+', label('age60')],
+    ['Income type', label('income_type')],
+    ['Itemizing', label('itemize')],
+    ['Comfort level', label('comfort')],
+    ['Audit concern', label('audit')],
+    ['Life events', getChecked('life-events').join(', ')||'None'],
+  ]);
+}
+
+function resetPrep(){
+  document.querySelectorAll('#panel-prep input').forEach(i=>i.checked=false);
+  ['prep-result','prep-summary','prep-share'].forEach(id=>{
+    const el=document.getElementById(id);
+    el.className=el.className.replace(/\bshow\b/,'').trim();
+    if(id==='prep-result'){el.className='result';el.innerHTML=''}
+  });
+  document.getElementById('prep-savings').style.display='none';
+  updateProgress();
+}
+
+// ══════════════════════════════════════════════════
+// TAB 2: STATUS
+// ══════════════════════════════════════════════════
+function calcStatus(){
+  const pslf=getRadio('pslf'),incomeGap=getRadio('income_gap'),
+        medicalBig=getRadio('medical_big'),ctcChildren=getRadio('ctc_children'),
+        liability=getRadio('liability'),separation=getRadio('separation'),
+        selfempl=getRadio('selfempl'),ira=getRadio('ira');
+  if(!pslf||!incomeGap||!medicalBig||!ctcChildren||!liability||!separation||!selfempl||!ira){
+    alert('Please answer all questions first.');return;
+  }
+  let separateReasons=[],jointReasons=[];
+  if(pslf==='yes_pslf') separateReasons.push('<strong>PSLF — strong case for MFS:</strong> IDR payments are calculated on individual income only when filing separately. Loan savings over 10 years typically far exceed the higher tax from MFS.');
+  if(pslf==='yes_idr') separateReasons.push('<strong>IDR repayment:</strong> Filing separately lowers your IDR payment, but you\'ll eventually repay principal. Model both scenarios — the math depends on balance, income gap, and timeline.');
+  if(medicalBig==='yes') separateReasons.push('<strong>Large medical expenses:</strong> The 7.5% AGI threshold means a lower individual AGI (from MFS) may allow more deductions. Run the numbers.');
+  if(liability==='yes') separateReasons.push('<strong>Liability protection:</strong> MFS shields you from your spouse\'s tax errors or unpaid taxes — important if there are legal or financial concerns.');
+  if(separation==='yes') separateReasons.push('<strong>Separation/divorce:</strong> MFS is often appropriate when legally separated, unable to agree, or seeking financial separation.');
+  if(ctcChildren==='yes') jointReasons.push('<strong>Child Tax Credit ($2,200/child):</strong> Filing separately significantly limits or eliminates this credit. A major reason to default to MFJ for families with children.');
+  if(incomeGap==='similar') jointReasons.push('Similar incomes mean little to no "marriage penalty" — MFJ gives better brackets and credits.');
+  if(selfempl==='both') jointReasons.push('Both spouses self-employed: MFJ simplifies the return and allows flexibility in deducting losses against the other\'s income.');
+  jointReasons.push('MFJ standard deduction: $30,000 (2025) vs. $15,000 each for MFS — same combined total but MFS loses most credits.');
+  jointReasons.push('Many credits (CTC, EITC, education credits) are reduced or unavailable on MFS.');
+  if(ira==='ira_workplace') jointReasons.push('<strong>IRA deductibility:</strong> With a workplace plan and MFS filing, the Traditional IRA deduction phases out at just $0–$10,000 of income — effectively eliminated at almost any income level. MFJ preserves this deduction for most couples.');
+  else if(ira==='roth_only') jointReasons.push('<strong>Roth IRA:</strong> Filing separately phases out Roth IRA eligibility at just $0–$10,000 of income (vs. $236,000–$246,000 jointly). Most MFS filers cannot contribute to a Roth IRA directly.');
+  else jointReasons.push('IRA deduction limits are significantly more favorable when filing jointly, especially if one spouse has a workplace retirement plan.');
+
+  let type,title,bullets,extra;
+  if(separateReasons.length===0){
+    type='success';title='Married Filing Jointly Is Likely Better';
+    bullets=[...jointReasons,'No strong indicators suggest filing separately would benefit your situation.'];
+    extra='Always verify by running both scenarios in tax software before filing.';
+  } else if(pslf==='yes_pslf'){
+    type='danger';title='Filing Separately May Be Significantly Better — Review with a Pro';
+    bullets=[...separateReasons,ctcChildren==='yes'?'<strong>Child Tax Credit tradeoff:</strong> MFS limits the $2,200/child CTC. Include this in your CPA\'s analysis.':null,'<strong>Key tradeoff:</strong> MFS loses the standard deduction boost and many credits. But PSLF loan savings can exceed $50,000+ over 10 years. This must be modeled carefully.'];
+    extra='Consult a CPA familiar with student loans. The Student Loan Planner (studentloanplanner.com) specializes in this exact scenario.';
+  } else {
+    type='warn';title='Consider Running Both Scenarios';
+    bullets=[...separateReasons,'<strong>However, joint filing still has broad advantages:</strong>',...jointReasons];
+    extra='Most tax software lets you run a "what if" comparison between joint and separate filing. Do this before you file — the difference can be substantial.';
+  }
+  showResult('status',type,title,bullets,extra);
+  buildSummary('status',[
+    ['Student loans', label('pslf')],
+    ['Income difference', label('income_gap')],
+    ['Large medical expenses', label('medical_big')],
+    ['Children under 17', label('ctc_children')],
+    ['Liability concerns', label('liability')],
+    ['Separated/divorcing', label('separation')],
+    ['Self-employment', label('selfempl')],
+    ['IRA contributions', label('ira')],
+  ]);
+}
+
+function resetStatus(){
+  document.querySelectorAll('#panel-status input').forEach(i=>i.checked=false);
+  ['status-result','status-summary','status-share'].forEach(id=>{
+    const el=document.getElementById(id);
+    el.className=el.className.replace(/\bshow\b/,'').trim();
+    if(id==='status-result'){el.className='result';el.innerHTML=''}
+  });
+  updateProgress();
+}
+
+// ══════════════════════════════════════════════════
+// TAB 3: PURCHASE
+// ══════════════════════════════════════════════════
+function getPurchaseGuidance(pType, pIncome, pChange, pLiab){
+  let bullets=[],urgency=0;
+  if(pType==='ev_new'||pType==='ev_used'){
+    const max=pType==='ev_new'?'$7,500':'$4,000';
+    bullets.push(`<strong>Federal ${pType==='ev_new'?'new':'used'} EV credit expired 9/30/25:</strong> The credit (up to ${max}) is no longer available for new purchases. If already purchased before that date, you may still be eligible — verify carefully.`);
+    bullets.push('State and local EV incentives may still apply — check your state DMV or energy office.');
+    urgency=-3;
+  } else if(pType==='ev_charger'){
+    bullets.push('<strong>Home EV charger credit still active:</strong> §30C covers up to $1,000 for a residential Level 2 charger, active through June 30, 2026.');
+    if(pLiab==='no'){bullets.push('<strong>Nonrefundable warning:</strong> §30C only offsets taxes you owe.');urgency-=1;}
+    else urgency+=1;
+    urgency+=2;
+  } else if(pType==='solar'){
+    bullets.push('<strong>Federal solar credit for purchased systems expired 12/31/2025:</strong> The 30% §25D credit for outright purchases is no longer available for new installations.');
+    bullets.push('<strong>Carryforward still allowed:</strong> If installed on or before 12/31/2025, unused credit carries forward to future tax years.');
+    bullets.push('State and local solar incentives may still apply — check dsireusa.org.');
+    urgency=-3;
+  } else if(pType==='solar_lease'){
+    bullets.push('<strong>Solar lease/PPA credit still active through 2027:</strong> The 30% §25D benefit passes through the installer via lower lease rates through end of 2027.');
+    bullets.push('If you haven\'t purchased outright, a lease or PPA is currently the only federally-backed solar path available.');
+    urgency+=2;
+  } else if(pType==='529'){
+    bullets.push('<strong>529 college savings — no federal income tax deduction</strong>, but earnings grow tax-free and qualified withdrawals are completely tax-free.');
+    bullets.push('<strong>State deduction or credit:</strong> 30+ states offer a state income tax benefit. Some require the in-state plan (NY, IL, VA); others allow any plan (AZ, MO, PA). Check savingforcollege.com.');
+    bullets.push('<strong>Year-end deadline:</strong> Most state deductions require contributions by December 31.');
+    bullets.push('<strong>SECURE 2.0 Roth rollover:</strong> Unused funds can roll to the beneficiary\'s Roth IRA — up to $35,000 lifetime (15-year account age rule applies).');
+    urgency+=1;
+  } else if(pType==='home_energy'||pType==='appliance'){
+    const maxAmt=pType==='home_energy'?'$3,200/year':'up to $2,000';
+    bullets.push(`<strong>§25C Energy Efficient Home Improvement Credit:</strong> Worth up to ${maxAmt}. Verify current status at IRS.gov — eligibility may have changed with recent legislation.`);
+    bullets.push('Annual caps reset each year — spread improvements across years to maximize the limit.');
+    if(pLiab==='no'){bullets.push('<strong>Nonrefundable warning:</strong> §25C only offsets taxes you owe.');urgency-=1;}
+    if(pLiab==='yes') urgency+=1;
+  } else if(pType==='home_purchase'){
+    bullets.push('First-time homebuyer credits vary by state — check your state\'s housing finance agency for current programs.');
+    bullets.push('The mortgage interest deduction requires itemizing. With the standard deduction at $30,000 (MFJ) or $15,000 (single), itemizing only helps if your deductions exceed these thresholds.');
+    bullets.push('Points paid at closing may be deductible in the year of purchase — keep your closing disclosure.');
+  } else {
+    bullets.push('For general large purchases: consider the sales tax deduction (if itemizing in a no-income-tax state), Section 179 depreciation (for business use), or state-level credits specific to your purchase type.');
+  }
+  if(pChange==='higher'&&pType!=='ev_new'&&pType!=='ev_used'){bullets.push('Acting this year while in a lower bracket may yield more net value from any available credit.');urgency+=1;}
+  if(pChange==='lower'&&pLiab!=='yes') bullets.push('With lower income next year your tax liability may decrease — weigh whether capturing the credit is better this year or next.');
+  return {bullets,urgency};
+}
+
+const PURCHASE_LABELS={
+  ev_new:'New EV / PHEV',ev_used:'Used EV',ev_charger:'Home EV Charger',
+  solar:'Solar (purchased)',solar_lease:'Solar (lease/PPA)',
+  home_energy:'Home Energy Improvements',appliance:'Energy-Efficient Appliances',
+  '529':'529 College Savings',home_purchase:'Home Purchase',other:'Other Purchase'
+};
+
+function calcPurchase(){
+  const pTypes=getChecked('purchase-types'),
+        pIncome=getRadio('p_income'),pChange=getRadio('p_change'),pLiab=getRadio('p_liability');
+  if(pTypes.length===0){alert('Please select at least one type of purchase.');return;}
+  if(!pIncome||!pChange||!pLiab){alert('Please answer all questions first.');return;}
+
+  const sections=pTypes.map(pt=>({pType:pt,...getPurchaseGuidance(pt,pIncome,pChange,pLiab)}));
+  let allBullets=[];
+  const maxUrgency=sections.reduce((m,s)=>Math.max(m,s.urgency),-999);
+
+  if(pTypes.length===1){
+    allBullets=sections[0].bullets;
+    const s=sections[0];
+    if(s.pType==='ev_charger') showSavings('purchase','Up to $1,000','Home EV charger credit — active thru 6/30/26');
+    else if(s.pType==='solar_lease') showSavings('purchase','30% credit via lease/PPA','Active through December 31, 2027');
+    else if(s.pType==='ev_new'||s.pType==='ev_used') showSavings('purchase',s.pType==='ev_new'?'$7,500 credit expired':'$4,000 credit expired','Federal credit no longer available — check state incentives');
+    else if(s.pType==='home_energy') showSavings('purchase','Up to $3,200/yr','§25C credit — verify at IRS.gov');
+    else if(s.pType==='appliance') showSavings('purchase','Up to $2,000','§25C credit — verify at IRS.gov');
+    else if(s.pType==='529') showSavings('purchase','State deduction varies','Plus tax-free growth — check savingforcollege.com');
+  } else {
+    sections.forEach((s,i)=>{
+      if(i>0) allBullets.push('<span style="display:block;margin-top:6px"></span>');
+      allBullets.push(`<strong style="color:var(--navy)">▸ ${PURCHASE_LABELS[s.pType]||s.pType}</strong>`);
+      allBullets.push(...s.bullets);
+    });
+  }
+
+  let type,title,extra;
+  if(maxUrgency>=3){type='danger';title='Act Soon — Time-Sensitive Opportunity';extra=pTypes.length>1?'At least one of your selected purchases has time-sensitive credit eligibility. Verify deadlines with IRS.gov or a tax advisor.':'The combination of your tax situation and a potential credit deadline suggests acting this year may significantly impact value.';}
+  else if(maxUrgency>=1){type='warn';title='This Year Looks Like a Good Time to Buy';extra='Your tax situation appears favorable for capturing at least one of these credits. Confirm eligibility details before committing.';}
+  else if(maxUrgency<0){type='success';title='Consider Waiting or Adjusting Timing';extra='One or more factors suggest waiting or re-evaluating. Review each purchase independently — expired federal credits may still have state-level alternatives.';}
+  else{type='warn';title='Timing Is Roughly Neutral — Verify the Details';extra='No strong indicator to rush or wait. For each purchase, confirm you qualify and that your tax liability is sufficient to absorb nonrefundable amounts.';}
+
+  showResult('purchase',type,title,allBullets,extra);
+  buildSummary('purchase',[
+    ['Purchase types', pTypes.map(t=>PURCHASE_LABELS[t]||t).join(', ')],
+    ['Income range', label('p_income')],
+    ['Income next year', label('p_change')],
+    ['Tax liability', label('p_liability')],
+  ]);
+}
+
+function resetPurchase(){
+  document.querySelectorAll('#panel-purchase input').forEach(i=>i.checked=false);
+  ['purchase-result','purchase-summary','purchase-share'].forEach(id=>{
+    const el=document.getElementById(id);
+    el.className=el.className.replace(/\bshow\b/,'').trim();
+    if(id==='purchase-result'){el.className='result';el.innerHTML=''}
+  });
+  document.getElementById('purchase-savings').style.display='none';
+  updateProgress();
+}
+
+// ══════════════════════════════════════════════════
+// TAB 4: CREDITS
+// ══════════════════════════════════════════════════
+function calcCredits(){
+  const ecChildren=getRadio('ec_children'),ecLived=getRadio('ec_lived'),
+        ecIncome=getRadio('ec_income'),ecCollege=getRadio('ec_college'),
+        ecAotcUsed=getRadio('ec_aotc_used'),ecDrug=getRadio('ec_drug');
+  if(!ecChildren||!ecLived||!ecIncome||!ecCollege||!ecAotcUsed||!ecDrug){
+    alert('Please answer all questions first.');return;
+  }
+  let bullets=[],type='success',title='',extra='',foundCredit=false,totalCredit=0;
+
+  if(ecChildren==='yes'){
+    if(ecLived==='yes'){
+      if(ecIncome==='single_high'||ecIncome==='joint_high'){
+        bullets.push('<strong>Child Tax Credit — income may limit eligibility:</strong> Your income exceeds the phase-out range. You may receive a reduced credit or none. Verify exact thresholds with IRS.gov or your tax software.');
+        type='warn';
+      } else if(ecIncome==='single_phase'||ecIncome==='joint_phase'){
+        bullets.push('<strong>Child Tax Credit — partial credit likely:</strong> Your income is in the phase-out range. You may receive a reduced CTC ($2,200 per qualifying child before phase-out). Run your numbers to confirm the amount.');
+        type='warn';foundCredit=true;totalCredit+=1100;
+      } else {
+        bullets.push('<strong>Child Tax Credit — you likely qualify:</strong> $2,200 per qualifying child under age 17 who lived with you for more than half the year. The credit is partially refundable and permanently increased.');
+        foundCredit=true;totalCredit+=2200;
+      }
+    } else if(ecLived==='no'){
+      bullets.push('<strong>Child Tax Credit — residency requirement not met:</strong> The qualifying child must have lived with you for more than half the year. Generally, you do not qualify for the CTC for that child.');
+      type='warn';
+    }
+  } else {
+    bullets.push('No qualifying children — Child Tax Credit does not apply.');
+  }
+
+  if(ecCollege==='yes_first4'){
+    if(ecAotcUsed==='yes'){
+      bullets.push('<strong>AOTC — already used 4 times:</strong> The AOTC can only be claimed 4 times per student. This student is no longer eligible. Consider the Lifetime Learning Credit (up to 20% of first $10,000 in expenses, nonrefundable) — see IRS Publication 970.');
+      type=type==='success'?'warn':type;
+    } else if(ecDrug==='yes'){
+      bullets.push('<strong>AOTC — drug felony disqualification:</strong> A federal or state felony drug conviction disqualifies the student from the AOTC for that tax year.');
+      type=type==='success'?'warn':type;
+    } else if(ecIncome==='single_high'||ecIncome==='joint_high'){
+      bullets.push('<strong>AOTC — income exceeds limit:</strong> Your income is above the phase-out ($80k–$90k single / $160k–$180k joint). You are not eligible for the AOTC. Consider the Lifetime Learning Credit or other education deductions.');
+      type=type==='success'?'warn':type;
+    } else if(ecIncome==='single_phase'||ecIncome==='joint_phase'){
+      bullets.push('<strong>AOTC — partial credit likely:</strong> Your income is in the phase-out range. You may receive a reduced AOTC (max $2,500/student, up to 40% refundable). Run your numbers in tax software.');
+      type=type==='success'?'warn':type;foundCredit=true;totalCredit+=1250;
+    } else {
+      bullets.push('<strong>American Opportunity Tax Credit — you likely qualify:</strong> Up to $2,500 per eligible student in their first 4 years of higher education. Up to 40% (max $1,000) is refundable. Eligible expenses include tuition, fees, and course materials.');
+      foundCredit=true;totalCredit+=2500;
+    }
+  } else if(ecCollege==='yes_beyond'){
+    bullets.push('<strong>AOTC — not available after 4th year:</strong> Consider the <strong>Lifetime Learning Credit</strong> (up to 20% of the first $10,000 in expenses = max $2,000, nonrefundable). See IRS Publication 970.');
+    type=type==='success'?'warn':type;
+  } else {
+    bullets.push('No college expenses indicated — AOTC does not apply.');
+  }
+
+  if(!foundCredit&&ecChildren==='no'&&ecCollege==='no'){
+    type='warn';title='No Credits Apply Based on Your Answers';
+    bullets=['No qualifying children and no college expenses indicated. Neither the CTC nor AOTC applies to your current situation.','If your situation changes, revisit this section.'];
+    extra='Other credits may apply — check IRS.gov or consult a tax professional for a complete picture.';
+  } else {
+    title=foundCredit?'Good News — You May Qualify for Credits':'Review Needed — Credits May Be Limited';
+    extra='These results are general guidance. Exact amounts depend on your full tax return. Always verify with tax software or a professional.';
+    if(totalCredit>0) showSavings('credits','Up to $'+totalCredit.toLocaleString()+' in credits','Based on your answers — verify with your tax software');
+  }
+
+  showResult('credits',type,title,bullets,extra);
+  buildSummary('credits',[
+    ['Children under 17', label('ec_children')],
+    ['Child lived with you', label('ec_lived')],
+    ['Income & filing status', label('ec_income')],
+    ['College expenses', label('ec_college')],
+    ['AOTC prior claims', label('ec_aotc_used')],
+    ['Drug felony', label('ec_drug')],
+  ]);
+}
+
+function resetCredits(){
+  document.querySelectorAll('#panel-credits input').forEach(i=>i.checked=false);
+  ['credits-result','credits-summary','credits-share'].forEach(id=>{
+    const el=document.getElementById(id);
+    el.className=el.className.replace(/\bshow\b/,'').trim();
+    if(id==='credits-result'){el.className='result';el.innerHTML=''}
+  });
+  document.getElementById('credits-savings').style.display='none';
+  updateProgress();
+}
+
+// ── Right panel ───────────────────────────────────────────────
+const rpTips = {
+  prep:[
+    {label:'Free Filing',text:'Start at IRS.gov/freefile — never via a paid software homepage or you risk being upsold.'},
+    {label:'VITA & TCE',text:'Free in-person help available. VITA for incomes ≤ $69k. TCE specializes in retirement income for age 60+.'},
+    {label:'CPA vs. EA',text:'Both can represent you in an audit. Enrolled Agents specialize in tax; CPAs cover broader accounting.'},
+    {label:'Business Mode',text:'Enable Business Owner Mode above to unlock Schedule C, home office, and Section 179 questions.'},
+  ],
+  status:[
+    {label:'PSLF Strategy',text:'Filing separately for PSLF can save $50,000+ over 10 years. Always model both scenarios with a student loan calculator.'},
+    {label:'Child Tax Credit',text:'The $2,200/child CTC is largely unavailable when filing separately — a key reason most families file jointly.'},
+    {label:'Run Both Scenarios',text:'Most tax software has a "what if" joint vs. separate comparison. Always run it before filing.'},
+    {label:'Medical Threshold',text:'Medical expenses only deduct above 7.5% of AGI. A lower individual AGI (from MFS) can unlock more deductions.'},
+  ],
+  purchase:[
+    {label:'EV Credit Expired',text:'The federal new & used EV credits expired Sept 30, 2025. Check state-level incentives — many are still active.'},
+    {label:'Solar Carryforward',text:'Unused solar credits from qualifying 2025 installs can carry forward to future tax years.'},
+    {label:'Nonrefundable Credits',text:'Most energy credits only offset taxes you owe. If you get large refunds, time your purchase for a higher-income year.'},
+    {label:'EV Charger',text:'Home EV charger credit (§30C, up to $1,000) is still active — expires June 30, 2026.'},
+  ],
+  credits:[
+    {label:'AOTC Refundable',text:'Up to 40% of the AOTC ($1,000) is refundable — you can receive it even if you owe no tax.'},
+    {label:'4-Year Limit',text:'The AOTC can only be claimed 4 times per student. After that, consider the Lifetime Learning Credit.'},
+    {label:'Child Residency',text:'The qualifying child must have lived with you more than half the year to claim the Child Tax Credit.'},
+    {label:'Filing Status',text:'Filing separately significantly limits the Child Tax Credit — a major reason families default to MFJ.'},
+  ],
+  reference:[
+    {label:'Verify Amounts',text:'Credit amounts and thresholds change with new legislation. Always verify at IRS.gov before making decisions.'},
+    {label:'State Credits',text:'Even where federal credits have expired, state and utility rebates may still apply for EVs and solar.'},
+    {label:'Annual Caps Reset',text:'The §25C home improvement credit cap resets each year — spread improvements to maximize the annual limit.'},
+  ],
+  changelog:[
+    {label:'Version History',text:'This changelog tracks content updates, new features, and data corrections across all versions of TaxClear.'},
+    {label:'Submit Feedback',text:'Found outdated information? Use the "Send to Accountant" feature to note discrepancies and share with your team.'},
+    {label:'Always Verify',text:'Tax law changes frequently. Dates and amounts in this tool are verified as of April 2026 — always confirm at IRS.gov.'},
+  ],
+};
+
+function updateRightPanel(panelId) {
+  // Update tips
+  const tips = rpTips[panelId] || rpTips.prep;
+  const tipsBody = document.getElementById('rp-tips-body');
+  tipsBody.innerHTML = tips.map(t=>`<div class="rp-tip"><div class="tip-label">${t.label}</div>${t.text}</div>`).join('');
+
+  // Update live results
+  updateRpResults();
+}
+
+function updateRpResults() {
+  const body = document.getElementById('rp-results-body');
+  const sectionLabels = {prep:'How to File',status:'Joint vs. Sep.',purchase:'Credits',credits:'Ed. & Child'};
+  let html = '';
+  for(const [id, res] of Object.entries(sectionResults)){
+    if(res){
+      html += `<div class="rp-result-item" onclick="switchPanel('${id}', document.getElementById('nav-${id}'))">
+        <div class="rp-result-dot ${res.type}"></div>
+        <div>
+          <div class="rp-item-section">${sectionLabels[id]}</div>
+          <div class="rp-item-label">${res.title}</div>
+        </div>
+      </div>`;
+    }
+  }
+  body.innerHTML = html || '<div class="rp-summary-empty">Complete any section to see your results here.</div>';
+}
+
+function toggleCheck(el){el.classList.toggle('done')}
+
+// ── Init ───────────────────────────────────────────────────────
+buildProgressBar('prep');
+updateRightPanel('prep');
+</script>
+</body>
+</html>
